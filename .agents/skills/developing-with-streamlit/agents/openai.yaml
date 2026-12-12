@@ -1,0 +1,4 @@
+interface:
+  display_name: Streamlit development
+  short_description: Build widgets and diagnose Streamlit reruns or caching
+  default_prompt: Use $developing-with-streamlit to help with Streamlit development in Power BI Tool KIT.

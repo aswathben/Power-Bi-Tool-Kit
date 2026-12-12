@@ -1,0 +1,4 @@
+interface:
+  display_name: Toolkit UI design
+  short_description: Improve layout, accessibility and visual consistency
+  default_prompt: Use $ui-ux-design to help with Toolkit UI design in Power BI Tool KIT.

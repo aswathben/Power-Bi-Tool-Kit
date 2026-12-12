@@ -1,0 +1,4 @@
+interface:
+  display_name: Semantic modelling
+  short_description: Review model relationships, keys and health findings
+  default_prompt: Use $semantic-modelling to help with Semantic modelling in Power BI Tool KIT.

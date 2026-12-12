@@ -1,0 +1,4 @@
+interface:
+  display_name: GitHub management
+  short_description: Review toolkit Git changes and prepare publication
+  default_prompt: Use $github-management to help with GitHub management in Power BI Tool KIT.

@@ -1,0 +1,4 @@
+interface:
+  display_name: Power BI development
+  short_description: Add toolkit pages and connect shared Python modules
+  default_prompt: Use $power-bi-development to help with Power BI development in Power BI Tool KIT.

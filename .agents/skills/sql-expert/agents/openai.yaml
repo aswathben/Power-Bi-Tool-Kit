@@ -1,0 +1,4 @@
+interface:
+  display_name: SQL utilities
+  short_description: Format, explain and translate SQL across dialects
+  default_prompt: Use $sql-expert to help with SQL utilities in Power BI Tool KIT.

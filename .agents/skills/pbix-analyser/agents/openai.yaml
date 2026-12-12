@@ -1,0 +1,4 @@
+interface:
+  display_name: PBIX analysis
+  short_description: Extract report pages, visuals and filters from PBIX files
+  default_prompt: Use $pbix-analyser to help with PBIX analysis in Power BI Tool KIT.

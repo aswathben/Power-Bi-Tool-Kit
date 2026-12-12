@@ -1,0 +1,4 @@
+interface:
+  display_name: Qlik migration
+  short_description: Convert Qlik Sense scripts and app exports into PBIP
+  default_prompt: Use $qlik-migration to help with Qlik migration in Power BI Tool KIT.

@@ -1,0 +1,4 @@
+interface:
+  display_name: Tableau migration
+  short_description: Convert Tableau TWB and TWBX workbooks to PBIP
+  default_prompt: Use $tableau-migration to help with Tableau migration in Power BI Tool KIT.

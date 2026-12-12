@@ -1,0 +1,4 @@
+interface:
+  display_name: Testing and debugging
+  short_description: Reproduce toolkit failures and add regression tests
+  default_prompt: Use $testing-debugging to help with Testing and debugging in Power BI Tool KIT.

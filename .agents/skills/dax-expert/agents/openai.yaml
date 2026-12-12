@@ -1,0 +1,4 @@
+interface:
+  display_name: DAX review
+  short_description: Review DAX measures, formatting and dependency analysis
+  default_prompt: Use $dax-expert to help with DAX review in Power BI Tool KIT.

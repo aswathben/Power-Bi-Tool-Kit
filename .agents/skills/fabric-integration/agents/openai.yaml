@@ -1,0 +1,4 @@
+interface:
+  display_name: Fabric integration
+  short_description: Develop workspace and refresh monitoring features
+  default_prompt: Use $fabric-integration to help with Fabric integration in Power BI Tool KIT.
