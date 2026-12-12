@@ -1,0 +1,52 @@
+[
+  {
+    "qInfo": {
+      "qId": "d-region",
+      "qType": "dimension"
+    },
+    "qMeta": {
+      "title": "Region"
+    },
+    "qDim": {
+      "qGrouping": "N",
+      "qFieldDefs": [
+        "Region"
+      ],
+      "title": "Region"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "d-calendar",
+      "qType": "dimension"
+    },
+    "qMeta": {
+      "title": "Calendar"
+    },
+    "qDim": {
+      "qGrouping": "H",
+      "qFieldDefs": [
+        "Year",
+        "Quarter",
+        "Month"
+      ],
+      "title": "Calendar"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "d-custtype",
+      "qType": "dimension"
+    },
+    "qMeta": {
+      "title": "Customer Type"
+    },
+    "qDim": {
+      "qGrouping": "N",
+      "qFieldDefs": [
+        "=If(Segment = 'CORPORATE', 'Business', 'Personal')"
+      ],
+      "title": "Customer Type"
+    }
+  }
+]

@@ -1,0 +1,601 @@
+OrderID,ShipMode
+10001,Express
+10002,Standard
+10003,Standard
+10004,Same Day
+10005,Standard
+10006,Express
+10007,Standard
+10008,Standard
+10009,Standard
+10010,Express
+10011,Standard
+10012,Same Day
+10013,Standard
+10014,Standard
+10015,Same Day
+10016,Standard
+10017,Same Day
+10018,Express
+10019,Same Day
+10020,Standard
+10021,Standard
+10022,Standard
+10023,Same Day
+10024,Same Day
+10025,Standard
+10026,Same Day
+10027,Express
+10028,Standard
+10029,Standard
+10030,Standard
+10031,Express
+10032,Express
+10033,Express
+10034,Standard
+10035,Same Day
+10036,Express
+10037,Same Day
+10038,Express
+10039,Same Day
+10040,Same Day
+10041,Same Day
+10042,Express
+10043,Same Day
+10044,Same Day
+10045,Same Day
+10046,Same Day
+10047,Standard
+10048,Same Day
+10049,Same Day
+10050,Standard
+10051,Express
+10052,Standard
+10053,Same Day
+10054,Standard
+10055,Express
+10056,Express
+10057,Standard
+10058,Standard
+10059,Express
+10060,Standard
+10061,Express
+10062,Express
+10063,Standard
+10064,Standard
+10065,Standard
+10066,Standard
+10067,Express
+10068,Same Day
+10069,Same Day
+10070,Standard
+10071,Standard
+10072,Express
+10073,Same Day
+10074,Standard
+10075,Standard
+10076,Standard
+10077,Express
+10078,Same Day
+10079,Express
+10080,Standard
+10081,Same Day
+10082,Same Day
+10083,Same Day
+10084,Express
+10085,Standard
+10086,Express
+10087,Standard
+10088,Express
+10089,Same Day
+10090,Express
+10091,Express
+10092,Express
+10093,Same Day
+10094,Express
+10095,Standard
+10096,Express
+10097,Same Day
+10098,Express
+10099,Same Day
+10100,Express
+10101,Express
+10102,Same Day
+10103,Express
+10104,Express
+10105,Standard
+10106,Express
+10107,Same Day
+10108,Standard
+10109,Same Day
+10110,Standard
+10111,Express
+10112,Express
+10113,Same Day
+10114,Standard
+10115,Standard
+10116,Same Day
+10117,Express
+10118,Same Day
+10119,Standard
+10120,Express
+10121,Standard
+10122,Standard
+10123,Standard
+10124,Same Day
+10125,Express
+10126,Standard
+10127,Express
+10128,Standard
+10129,Standard
+10130,Standard
+10131,Express
+10132,Express
+10133,Standard
+10134,Express
+10135,Express
+10136,Express
+10137,Same Day
+10138,Express
+10139,Express
+10140,Standard
+10141,Express
+10142,Same Day
+10143,Same Day
+10144,Same Day
+10145,Standard
+10146,Standard
+10147,Same Day
+10148,Standard
+10149,Same Day
+10150,Express
+10151,Same Day
+10152,Same Day
+10153,Express
+10154,Same Day
+10155,Standard
+10156,Express
+10157,Standard
+10158,Standard
+10159,Standard
+10160,Express
+10161,Same Day
+10162,Express
+10163,Standard
+10164,Express
+10165,Standard
+10166,Express
+10167,Same Day
+10168,Express
+10169,Express
+10170,Express
+10171,Standard
+10172,Express
+10173,Standard
+10174,Same Day
+10175,Standard
+10176,Standard
+10177,Same Day
+10178,Standard
+10179,Standard
+10180,Same Day
+10181,Same Day
+10182,Express
+10183,Same Day
+10184,Express
+10185,Standard
+10186,Express
+10187,Standard
+10188,Express
+10189,Standard
+10190,Same Day
+10191,Same Day
+10192,Express
+10193,Express
+10194,Express
+10195,Express
+10196,Express
+10197,Same Day
+10198,Express
+10199,Express
+10200,Same Day
+10201,Express
+10202,Express
+10203,Same Day
+10204,Express
+10205,Same Day
+10206,Standard
+10207,Standard
+10208,Same Day
+10209,Same Day
+10210,Standard
+10211,Standard
+10212,Express
+10213,Same Day
+10214,Same Day
+10215,Same Day
+10216,Standard
+10217,Standard
+10218,Express
+10219,Same Day
+10220,Express
+10221,Standard
+10222,Same Day
+10223,Same Day
+10224,Express
+10225,Express
+10226,Express
+10227,Same Day
+10228,Same Day
+10229,Standard
+10230,Standard
+10231,Standard
+10232,Standard
+10233,Same Day
+10234,Same Day
+10235,Standard
+10236,Same Day
+10237,Standard
+10238,Express
+10239,Standard
+10240,Express
+10241,Standard
+10242,Standard
+10243,Standard
+10244,Express
+10245,Same Day
+10246,Express
+10247,Same Day
+10248,Same Day
+10249,Same Day
+10250,Express
+10251,Same Day
+10252,Same Day
+10253,Same Day
+10254,Standard
+10255,Standard
+10256,Express
+10257,Same Day
+10258,Express
+10259,Standard
+10260,Same Day
+10261,Standard
+10262,Express
+10263,Standard
+10264,Express
+10265,Same Day
+10266,Same Day
+10267,Express
+10268,Same Day
+10269,Express
+10270,Same Day
+10271,Express
+10272,Same Day
+10273,Express
+10274,Express
+10275,Same Day
+10276,Same Day
+10277,Express
+10278,Same Day
+10279,Standard
+10280,Express
+10281,Standard
+10282,Standard
+10283,Express
+10284,Standard
+10285,Same Day
+10286,Same Day
+10287,Same Day
+10288,Express
+10289,Standard
+10290,Standard
+10291,Standard
+10292,Express
+10293,Same Day
+10294,Express
+10295,Same Day
+10296,Express
+10297,Express
+10298,Standard
+10299,Express
+10300,Express
+10301,Express
+10302,Same Day
+10303,Standard
+10304,Same Day
+10305,Standard
+10306,Standard
+10307,Same Day
+10308,Standard
+10309,Same Day
+10310,Same Day
+10311,Standard
+10312,Same Day
+10313,Same Day
+10314,Same Day
+10315,Standard
+10316,Standard
+10317,Standard
+10318,Same Day
+10319,Standard
+10320,Standard
+10321,Same Day
+10322,Same Day
+10323,Standard
+10324,Standard
+10325,Standard
+10326,Same Day
+10327,Same Day
+10328,Standard
+10329,Same Day
+10330,Same Day
+10331,Express
+10332,Standard
+10333,Express
+10334,Same Day
+10335,Standard
+10336,Standard
+10337,Standard
+10338,Express
+10339,Standard
+10340,Express
+10341,Express
+10342,Express
+10343,Express
+10344,Standard
+10345,Same Day
+10346,Standard
+10347,Same Day
+10348,Express
+10349,Standard
+10350,Same Day
+10351,Same Day
+10352,Express
+10353,Standard
+10354,Express
+10355,Same Day
+10356,Standard
+10357,Same Day
+10358,Standard
+10359,Express
+10360,Standard
+10361,Standard
+10362,Express
+10363,Express
+10364,Standard
+10365,Standard
+10366,Express
+10367,Express
+10368,Express
+10369,Standard
+10370,Standard
+10371,Standard
+10372,Standard
+10373,Express
+10374,Same Day
+10375,Standard
+10376,Standard
+10377,Same Day
+10378,Same Day
+10379,Same Day
+10380,Express
+10381,Standard
+10382,Standard
+10383,Standard
+10384,Standard
+10385,Same Day
+10386,Same Day
+10387,Express
+10388,Express
+10389,Standard
+10390,Express
+10391,Standard
+10392,Same Day
+10393,Standard
+10394,Same Day
+10395,Same Day
+10396,Express
+10397,Standard
+10398,Standard
+10399,Standard
+10400,Express
+10401,Same Day
+10402,Standard
+10403,Same Day
+10404,Standard
+10405,Express
+10406,Standard
+10407,Standard
+10408,Express
+10409,Same Day
+10410,Standard
+10411,Express
+10412,Same Day
+10413,Same Day
+10414,Standard
+10415,Express
+10416,Same Day
+10417,Standard
+10418,Express
+10419,Express
+10420,Same Day
+10421,Standard
+10422,Express
+10423,Standard
+10424,Express
+10425,Same Day
+10426,Standard
+10427,Same Day
+10428,Standard
+10429,Express
+10430,Same Day
+10431,Express
+10432,Express
+10433,Express
+10434,Express
+10435,Same Day
+10436,Standard
+10437,Express
+10438,Same Day
+10439,Standard
+10440,Same Day
+10441,Same Day
+10442,Standard
+10443,Same Day
+10444,Express
+10445,Express
+10446,Same Day
+10447,Express
+10448,Express
+10449,Standard
+10450,Express
+10451,Standard
+10452,Same Day
+10453,Same Day
+10454,Standard
+10455,Express
+10456,Same Day
+10457,Standard
+10458,Same Day
+10459,Standard
+10460,Standard
+10461,Standard
+10462,Express
+10463,Express
+10464,Same Day
+10465,Express
+10466,Express
+10467,Standard
+10468,Standard
+10469,Standard
+10470,Express
+10471,Standard
+10472,Standard
+10473,Express
+10474,Express
+10475,Same Day
+10476,Same Day
+10477,Standard
+10478,Same Day
+10479,Standard
+10480,Standard
+10481,Express
+10482,Standard
+10483,Express
+10484,Standard
+10485,Standard
+10486,Same Day
+10487,Same Day
+10488,Same Day
+10489,Same Day
+10490,Standard
+10491,Same Day
+10492,Same Day
+10493,Standard
+10494,Express
+10495,Same Day
+10496,Express
+10497,Same Day
+10498,Standard
+10499,Standard
+10500,Same Day
+10501,Standard
+10502,Express
+10503,Standard
+10504,Standard
+10505,Same Day
+10506,Standard
+10507,Express
+10508,Express
+10509,Standard
+10510,Express
+10511,Standard
+10512,Same Day
+10513,Express
+10514,Standard
+10515,Same Day
+10516,Same Day
+10517,Standard
+10518,Same Day
+10519,Express
+10520,Express
+10521,Same Day
+10522,Express
+10523,Standard
+10524,Express
+10525,Same Day
+10526,Same Day
+10527,Same Day
+10528,Same Day
+10529,Same Day
+10530,Same Day
+10531,Same Day
+10532,Standard
+10533,Same Day
+10534,Standard
+10535,Standard
+10536,Same Day
+10537,Standard
+10538,Standard
+10539,Express
+10540,Same Day
+10541,Same Day
+10542,Express
+10543,Same Day
+10544,Same Day
+10545,Standard
+10546,Standard
+10547,Express
+10548,Standard
+10549,Express
+10550,Standard
+10551,Same Day
+10552,Same Day
+10553,Same Day
+10554,Standard
+10555,Standard
+10556,Same Day
+10557,Same Day
+10558,Standard
+10559,Standard
+10560,Express
+10561,Same Day
+10562,Express
+10563,Express
+10564,Express
+10565,Standard
+10566,Standard
+10567,Standard
+10568,Same Day
+10569,Express
+10570,Express
+10571,Express
+10572,Same Day
+10573,Same Day
+10574,Standard
+10575,Same Day
+10576,Express
+10577,Express
+10578,Standard
+10579,Express
+10580,Standard
+10581,Same Day
+10582,Standard
+10583,Same Day
+10584,Same Day
+10585,Same Day
+10586,Same Day
+10587,Express
+10588,Same Day
+10589,Standard
+10590,Express
+10591,Same Day
+10592,Same Day
+10593,Standard
+10594,Same Day
+10595,Same Day
+10596,Same Day
+10597,Same Day
+10598,Same Day
+10599,Standard
+10600,Standard

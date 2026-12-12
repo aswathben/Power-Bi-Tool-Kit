@@ -1,0 +1,112 @@
+///$tab Main
+SET ThousandSep=',';
+SET DecimalSep='.';
+SET MoneyFormat='$#,##0.00;-$#,##0.00';
+SET DateFormat='YYYY-MM-DD';
+SET vDataPath = 'lib://SalesData/';
+LET vTargetYear = 2024;
+
+///$tab Security
+Section Access;
+LOAD * INLINE [
+ACCESS, USERID, GROUP, REGION
+ADMIN, admin@contoso.com, , *
+USER, emea.manager@contoso.com, , Europe
+USER, , Sales Americas, North America
+USER, , Sales APAC, Asia Pacific
+];
+Section Application;
+
+///$tab Mapping
+RegionMap:
+MAPPING LOAD * INLINE [
+CountryCode, Region
+US, North America
+CA, North America
+GB, Europe
+DE, Europe
+FR, Europe
+JP, Asia Pacific
+AU, Asia Pacific
+];
+
+///$tab Customers
+Customers:
+LOAD
+    CustomerID,
+    CustomerName,
+    Upper(Segment) as Segment,
+    CountryCode,
+    ApplyMap('RegionMap', CountryCode, 'Other') as Region
+FROM [$(vDataPath)Customers.csv]
+(txt, utf8, embedded labels, delimiter is ',', msq);
+
+///$tab Products
+Products:
+LOAD
+    ProductID,
+    ProductName,
+    Category,
+    UnitCost
+FROM [lib://SalesData/Products.xlsx]
+(ooxml, embedded labels, table is Products);
+
+///$tab Orders
+Orders:
+LOAD
+    OrderID,
+    Date#(OrderDate, 'YYYY-MM-DD') as OrderDate,
+    CustomerID,
+    ProductID,
+    Quantity,
+    UnitPrice,
+    Quantity * UnitPrice as SalesAmount,
+    If(Quantity >= 10, 'Bulk', 'Standard') as OrderSize
+FROM [lib://SalesData/Orders.csv]
+(txt, utf8, embedded labels, delimiter is ',', msq)
+WHERE Quantity > 0;
+
+// Shipping details come from a second file
+LEFT JOIN (Orders)
+LOAD
+    OrderID,
+    ShipMode
+FROM [lib://SalesData/Shipping.csv]
+(txt, utf8, embedded labels, delimiter is ',', msq);
+
+// Older orders were archived to a QVD
+CONCATENATE (Orders)
+LOAD * FROM [lib://SalesData/OrdersArchive.qvd] (qvd);
+
+Targets:
+LOAD * INLINE [
+Region, TargetAmount
+North America, 250000
+Europe, 180000
+Asia Pacific, 120000
+];
+
+///$tab Calendar
+MinMax:
+LOAD Min(OrderDate) as MinDate, Max(OrderDate) as MaxDate RESIDENT Orders;
+LET vMinDate = Num(Peek('MinDate', 0, 'MinMax'));
+LET vMaxDate = Num(Peek('MaxDate', 0, 'MinMax'));
+DROP TABLE MinMax;
+
+TempCalendar:
+LOAD Date($(vMinDate) + IterNo() - 1) as TempDate
+AUTOGENERATE 1 WHILE $(vMinDate) + IterNo() - 1 <= $(vMaxDate);
+
+MasterCalendar:
+LOAD
+    TempDate as OrderDate,
+    Year(TempDate) as Year,
+    Month(TempDate) as Month,
+    'Q' & Ceil(Month(TempDate) / 3) as Quarter,
+    WeekDay(TempDate) as Weekday
+RESIDENT TempCalendar
+ORDER BY TempDate ASC;
+
+DROP TABLE TempCalendar;
+
+STORE Orders INTO [lib://SalesData/Orders.qvd] (qvd);

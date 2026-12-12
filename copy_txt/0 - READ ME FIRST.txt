@@ -1,0 +1,32 @@
+HOW TO REBUILD THE PROJECT ON THE WORK LAPTOP
+=============================================
+
+1. Make a folder called  pbxa-main
+2. Inside it, make two folders:  src   and   pages
+3. Save each file under the name and in the folder shown here:
+
+   File here                                    Save as
+   -------------------------------------------  ------------------------------------------
+   1 - requirements.txt                         pbxa-main/requirements.txt
+   2 - app.py.txt                               pbxa-main/app.py
+   3 - src__constants.py.txt                    pbxa-main/src/constants.py
+   4 - src__utils.py.txt                         pbxa-main/src/utils.py
+   5 - src__filters.py.txt                      pbxa-main/src/filters.py
+   6 - src__visuals.py.txt                      pbxa-main/src/visuals.py
+   7 - src__report.py.txt                       pbxa-main/src/report.py
+   8 - pages__2_More_Detailed_Analysis.py.txt   pbxa-main/pages/2_More_Detailed_Analysis.py
+
+   ("src__" means "inside the src folder"; "pages__" means "inside the pages folder".)
+   Make sure each file ends in .py, NOT .py.txt.
+
+4. In VS Code: File > Open Folder > pbxa-main, then Terminal > New Terminal:
+
+   python -m venv .venv
+   .venv\Scripts\activate          (Mac: source .venv/bin/activate)
+   pip install -r requirements.txt
+   streamlit run app.py
+
+TIPS
+- Python cares about indentation (spaces). Paste the code exactly as it is and
+  don't let the notes app change spaces or turn quotes into "smart quotes".
+- After pasting, check the last lines of each file match the original.

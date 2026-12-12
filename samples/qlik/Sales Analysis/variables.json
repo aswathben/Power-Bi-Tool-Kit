@@ -1,0 +1,20 @@
+[
+  {
+    "qInfo": {
+      "qId": "v1",
+      "qType": "variable"
+    },
+    "qName": "vSalesExpr",
+    "qDefinition": "Sum(SalesAmount)",
+    "qComment": ""
+  },
+  {
+    "qInfo": {
+      "qId": "v2",
+      "qType": "variable"
+    },
+    "qName": "vCurrency",
+    "qDefinition": "USD",
+    "qComment": "Display currency"
+  }
+]

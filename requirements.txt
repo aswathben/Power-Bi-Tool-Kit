@@ -1,0 +1,23 @@
+# Core dependencies
+streamlit>=1.50.0
+pandas>=2.0.0
+openpyxl>=3.1.5
+lz4>=4.4.4
+
+# PBIX analysis
+pbixray>=0.1.0
+
+# Optional: Enhanced data tables
+streamlit-aggrid>=0.3.0
+
+# Tableau to Power BI migrator (offline schema checks)
+jsonschema>=4.18.0
+referencing>=0.30.0
+pyarrow>=14.0.0
+numpy>=1.24.0
+
+# Fabric / Power BI live workspaces
+pyfabricops>=0.12.0
+
+# DAX / SQL utilities
+sqlglot>=30.0

@@ -1,0 +1,45 @@
+///$tab Main
+SET ThousandSep=',';
+SET DecimalSep='.';
+SET DateFormat='M/D/YYYY';
+
+///$tab Security
+Section Access;
+LOAD * INLINE [
+ACCESS, USERID, REGION
+ADMIN, admin@contoso.com, *
+USER, jsmith@contoso.com, North
+USER, CORP\APATEL, South
+];
+Section Application;
+
+///$tab Data
+OLEDB CONNECT TO [Provider=MSOLEDBSQL;Data Source=sql-prod-01;Initial Catalog=Inventory;Integrated Security=SSPI];
+
+Warehouses:
+LOAD
+    WarehouseID,
+    Upper(WarehouseName) as Warehouse,
+    Region;
+SQL SELECT WarehouseID, WarehouseName, Region
+FROM dbo.Warehouses;
+
+StockLevels:
+LOAD
+    WarehouseID,
+    ItemID,
+    Sum(OnHand) as OnHand,
+    Max(LastCounted) as LastCounted
+GROUP BY WarehouseID, ItemID;
+SQL SELECT WarehouseID, ItemID, OnHand, LastCounted
+FROM dbo.StockCounts
+WHERE IsActive = 1;
+
+Items:
+LOAD
+    ItemID,
+    ItemName,
+    Category,
+    UnitCost,
+    If(UnitCost > 100, 'High value', 'Standard') as ValueBand;
+SQL SELECT * FROM dbo.Items;

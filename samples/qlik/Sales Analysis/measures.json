@@ -1,0 +1,189 @@
+[
+  {
+    "qInfo": {
+      "qId": "m-sales",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Total Sales",
+      "qDef": "Sum(SalesAmount)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Total Sales"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-orders",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Order Count",
+      "qDef": "Count(DISTINCT OrderID)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Order Count"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-aov",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Avg Order Value",
+      "qDef": "Sum(SalesAmount) / Count(DISTINCT OrderID)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0.00"
+      }
+    },
+    "qMeta": {
+      "title": "Avg Order Value"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-margin",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Gross Margin",
+      "qDef": "Sum(SalesAmount) - Sum(Quantity * UnitCost)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Gross Margin"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-target-year",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Sales Target Year",
+      "qDef": "Sum({<Year={$(vTargetYear)}>} SalesAmount)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Sales Target Year"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-last-year",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Sales Last Year",
+      "qDef": "Sum({<Year={$(=Max(Year)-1)}>} SalesAmount)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Sales Last Year"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-share",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Share of Total",
+      "qDef": "Sum(SalesAmount) / Sum(TOTAL SalesAmount)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "0.0%"
+      }
+    },
+    "qMeta": {
+      "title": "Share of Total"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-avg-cust",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Avg Sales per Customer",
+      "qDef": "Avg(Aggr(Sum(SalesAmount), CustomerID))",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Avg Sales per Customer"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-bulk",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Bulk Orders",
+      "qDef": "Count({<OrderSize={'Bulk'}>} DISTINCT OrderID)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Bulk Orders"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-vs-target",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Sales vs Target",
+      "qDef": "Sum(SalesAmount) / Sum(TargetAmount)",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "0%"
+      }
+    },
+    "qMeta": {
+      "title": "Sales vs Target"
+    }
+  },
+  {
+    "qInfo": {
+      "qId": "m-running",
+      "qType": "measure"
+    },
+    "qMeasure": {
+      "qLabel": "Running Sales",
+      "qDef": "RangeSum(Above(Sum(SalesAmount), 0, RowNo()))",
+      "qNumFormat": {
+        "qType": "F",
+        "qFmt": "#,##0"
+      }
+    },
+    "qMeta": {
+      "title": "Running Sales"
+    }
+  }
+]

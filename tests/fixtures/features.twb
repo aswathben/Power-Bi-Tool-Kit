@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Hand-made test workbook: covers features missing from the public samples. -->
+<workbook version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <datasources>
+    <datasource hasconnection='false' inline='true' name='Parameters' version='18.1'>
+      <column caption='Target Margin' datatype='real' name='[Parameter 1]' param-domain-type='range' role='measure' type='quantitative' value='0.2'>
+        <calculation class='tableau' formula='0.2' />
+        <range granularity='0.05' max='0.5' min='0.0' />
+      </column>
+    </datasource>
+    <datasource caption='Sales Model' inline='true' name='federated.sales' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='srv' name='sqlserver.1'>
+            <connection class='sqlserver' dbname='Retail' server='sql01.example.com' />
+          </named-connection>
+        </named-connections>
+        <_.fcp.ObjectModelEncapsulateLegacy.false...relation connection='sqlserver.1' name='Orders' table='[dbo].[Orders]' type='table' />
+        <_.fcp.ObjectModelEncapsulateLegacy.true...relation type='collection'>
+          <relation connection='sqlserver.1' name='Orders' table='[dbo].[Orders]' type='table' />
+          <relation connection='sqlserver.1' name='Customers' table='[dbo].[Customers]' type='table' />
+        </_.fcp.ObjectModelEncapsulateLegacy.true...relation>
+        <metadata-records>
+          <metadata-record class='column'><remote-name>OrderID</remote-name><local-name>[OrderID]</local-name><parent-name>[Orders]</parent-name><ordinal>1</ordinal><local-type>integer</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>CustomerID</remote-name><local-name>[CustomerID]</local-name><parent-name>[Orders]</parent-name><ordinal>2</ordinal><local-type>integer</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>OrderDate</remote-name><local-name>[OrderDate]</local-name><parent-name>[Orders]</parent-name><ordinal>3</ordinal><local-type>date</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>Sales</remote-name><local-name>[Sales]</local-name><parent-name>[Orders]</parent-name><ordinal>4</ordinal><local-type>real</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>Profit</remote-name><local-name>[Profit]</local-name><parent-name>[Orders]</parent-name><ordinal>5</ordinal><local-type>real</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>Category</remote-name><local-name>[Category]</local-name><parent-name>[Orders]</parent-name><ordinal>6</ordinal><local-type>string</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>RepEmail</remote-name><local-name>[RepEmail]</local-name><parent-name>[Orders]</parent-name><ordinal>7</ordinal><local-type>string</local-type><object-id>[Orders_A1]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>CustomerID</remote-name><local-name>[CustomerID (Customers)]</local-name><parent-name>[Customers]</parent-name><ordinal>1</ordinal><local-type>integer</local-type><object-id>[Customers_B2]</object-id></metadata-record>
+          <metadata-record class='column'><remote-name>Segment</remote-name><local-name>[Segment]</local-name><parent-name>[Customers]</parent-name><ordinal>2</ordinal><local-type>string</local-type><object-id>[Customers_B2]</object-id></metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype='real' default-format='c&quot;$&quot;#,##0' name='[Sales]' role='measure' type='quantitative' />
+      <column caption='Profit Ratio' datatype='real' default-format='p0.0%' name='[Calculation_1]' role='measure' type='quantitative'><calculation class='tableau' formula='SUM([Profit])/SUM([Sales])' /></column>
+      <column caption='Hits Target' datatype='string' name='[Calculation_2]' role='measure' type='nominal'><calculation class='tableau' formula='IF [Calculation_1] &gt;= [Parameters].[Parameter 1] THEN &apos;Yes&apos; ELSE &apos;No&apos; END' /></column>
+      <column caption='Customer Sales' datatype='real' name='[Calculation_3]' role='measure' type='quantitative'><calculation class='tableau' formula='{FIXED [CustomerID]: SUM([Sales])}' /></column>
+      <column caption='Moving Average' datatype='real' name='[Calculation_4]' role='measure' type='quantitative'><calculation class='tableau' formula='WINDOW_AVG(SUM([Sales]), -2, 0)' /></column>
+      <column caption='Uses Moving Average' datatype='real' name='[Calculation_5]' role='measure' type='quantitative'><calculation class='tableau' formula='[Calculation_4] * 2' /></column>
+      <column caption='Is My Row' datatype='boolean' name='[Calculation_6]' role='dimension' type='nominal'><calculation class='tableau' formula='[RepEmail] = USERNAME()' /></column>
+      <column caption='Category Group' datatype='string' name='[Category (group)]' role='dimension' type='nominal'><calculation class='categorical-bin' column='[Category]' default='&quot;Other&quot;' new-bin='true'><bin default-name='false' value='&quot;Tech&quot;'><value>&quot;Phones&quot;</value><value>&quot;Laptops&quot;</value></bin></calculation></column>
+      <filter class='categorical' column='[federated.sales].[Calculation_6]'><groupfilter function='member' level='[Calculation_6]' member='true' /></filter>
+      <_.fcp.ObjectModelEncapsulateLegacy.true...object-graph>
+        <objects>
+          <object caption='Orders' id='Orders_A1'><properties context=''><relation connection='sqlserver.1' name='Orders' table='[dbo].[Orders]' type='table' /></properties></object>
+          <object caption='Customers' id='Customers_B2'><properties context=''><relation connection='sqlserver.1' name='Customers' table='[dbo].[Customers]' type='table' /></properties></object>
+        </objects>
+        <relationships><relationship><expression op='='><expression op='[CustomerID]' /><expression op='[CustomerID (Customers)]' /></expression><first-end-point object-id='Orders_A1' /><second-end-point object-id='Customers_B2' unique-key='true' /></relationship></relationships>
+      </_.fcp.ObjectModelEncapsulateLegacy.true...object-graph>
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name='Monthly &lt;Sales&gt;'>
+      <table><view>
+        <datasource-dependencies datasource='federated.sales'>
+          <column-instance column='[OrderDate]' derivation='Month-Trunc' name='[tmn:OrderDate:qk]' type='quantitative' />
+          <column-instance column='[OrderDate]' derivation='Year' name='[yr:OrderDate:ok]' type='ordinal' />
+          <column-instance column='[Sales]' derivation='Sum' name='[cum:sum:Sales:qk]' type='quantitative'><table-calc ordering-type='Rows' type='CumTotal' /></column-instance>
+        </datasource-dependencies>
+        <filter class='categorical' column='[federated.sales].[yr:OrderDate:ok]'><groupfilter function='union'><groupfilter function='member' level='[yr:OrderDate:ok]' member='2023' /><groupfilter function='member' level='[yr:OrderDate:ok]' member='2024' /></groupfilter></filter>
+        </view>
+        <panes><pane><mark class='Automatic' /></pane></panes>
+        <rows>[federated.sales].[cum:sum:Sales:qk]</rows><cols>[federated.sales].[tmn:OrderDate:qk]</cols></table>
+    </worksheet>
+    <worksheet name='Segment Table'>
+      <table><view>
+        <datasource-dependencies datasource='federated.sales'>
+          <column-instance column='[Segment]' derivation='None' name='[none:Segment:nk]' type='nominal' />
+          <column-instance column='[Category (group)]' derivation='None' name='[none:Category (group):nk]' type='nominal' />
+          <column-instance column='[Calculation_1]' derivation='User' name='[usr:Calculation_1:qk]' type='quantitative' />
+          <column-instance column='[Calculation_3]' derivation='Avg' name='[avg:Calculation_3:qk]' type='quantitative' />
+          <column-instance column='[Calculation_2]' derivation='User' name='[usr:Calculation_2:nk]' type='nominal' />
+        </datasource-dependencies>
+        <filter class='categorical' column='[federated.sales].[none:Segment:nk]'><groupfilter function='member' level='[none:Segment:nk]' member='&quot;Consumer&quot;' /></filter>
+        <filter class='quantitative' column='[federated.sales].[usr:Calculation_1:qk]'><min>0.1</min></filter>
+        </view>
+        <panes><pane><mark class='Text' /><encodings><text column='[federated.sales].[usr:Calculation_1:qk]' /><text column='[federated.sales].[avg:Calculation_3:qk]' /><text column='[federated.sales].[usr:Calculation_2:nk]' /></encodings></pane></panes>
+        <rows>[federated.sales].[none:Segment:nk]</rows><cols>[federated.sales].[none:Category (group):nk]</cols></table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='Overview'><size maxheight='800' maxwidth='1200' /><zones><zone h='100000' id='1' type-v2='layout-basic' w='100000' x='0' y='0'>
+      <zone h='8000' id='2' type-v2='title' w='100000' x='0' y='0' />
+      <zone h='80000' id='3' name='Monthly &lt;Sales&gt;' w='50000' x='0' y='10000' />
+      <zone h='80000' id='4' name='Segment Table' w='35000' x='50000' y='10000' />
+      <zone h='10000' id='5' name='Segment Table' param='[federated.sales].[none:Segment:nk]' type-v2='filter' w='15000' x='85000' y='10000' />
+      <zone h='10000' id='6' param='[Parameters].[Parameter 1]' type-v2='paramctrl' w='15000' x='85000' y='22000' />
+    </zone></zones></dashboard>
+  </dashboards>
+</workbook>

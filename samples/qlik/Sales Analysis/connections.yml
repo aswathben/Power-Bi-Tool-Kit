@@ -1,0 +1,4 @@
+connections:
+  SalesData:
+    connectionstring: C:/Data/SalesData
+    type: folder

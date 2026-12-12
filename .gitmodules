@@ -1,0 +1,3 @@
+[submodule "samples/tableau/Example_Tableau"]
+	path = samples/tableau/Example_Tableau
+	url = https://github.com/andiosika/Example_Tableau

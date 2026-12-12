@@ -1,0 +1,432 @@
+{
+  "qProperty": {
+    "qInfo": {
+      "qId": "sheet-customers",
+      "qType": "sheet"
+    },
+    "qMetaDef": {
+      "title": "Customers"
+    },
+    "rank": 1,
+    "columns": 24,
+    "rows": 12,
+    "cells": [
+      {
+        "name": "tbl-cust",
+        "type": "table",
+        "col": 0,
+        "row": 0,
+        "colspan": 12,
+        "rowspan": 6
+      },
+      {
+        "name": "pie-seg",
+        "type": "piechart",
+        "col": 12,
+        "row": 0,
+        "colspan": 6,
+        "rowspan": 6
+      },
+      {
+        "name": "scatter-cust",
+        "type": "scatterplot",
+        "col": 18,
+        "row": 0,
+        "colspan": 6,
+        "rowspan": 6
+      },
+      {
+        "name": "pivot-cat",
+        "type": "pivot-table",
+        "col": 0,
+        "row": 6,
+        "colspan": 8,
+        "rowspan": 6
+      },
+      {
+        "name": "tree-prod",
+        "type": "treemap",
+        "col": 8,
+        "row": 6,
+        "colspan": 5,
+        "rowspan": 6
+      },
+      {
+        "name": "map-country",
+        "type": "map",
+        "col": 13,
+        "row": 6,
+        "colspan": 5,
+        "rowspan": 3
+      },
+      {
+        "name": "bar-target",
+        "type": "barchart",
+        "col": 13,
+        "row": 9,
+        "colspan": 5,
+        "rowspan": 3
+      },
+      {
+        "name": "line-running",
+        "type": "linechart",
+        "col": 18,
+        "row": 6,
+        "colspan": 6,
+        "rowspan": 6
+      }
+    ]
+  },
+  "qChildren": [
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "tbl-cust",
+          "qType": "table"
+        },
+        "visualization": "table",
+        "title": "Customer list",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "CustomerName"
+                ],
+                "qFieldLabels": [
+                  "Customer"
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            },
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "Segment"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qDef": "$(vSalesExpr)",
+                "qLabel": "Sales"
+              }
+            },
+            {
+              "qLibraryId": "m-orders",
+              "qDef": {
+                "qDef": ""
+              }
+            },
+            {
+              "qLibraryId": "m-avg-cust",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "pie-seg",
+          "qType": "piechart"
+        },
+        "visualization": "piechart",
+        "title": "Sales by customer type",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "d-custtype",
+              "qDef": {
+                "qFieldDefs": []
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-sales",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        },
+        "donut": {
+          "showAsDonut": true
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "scatter-cust",
+          "qType": "scatterplot"
+        },
+        "visualization": "scatterplot",
+        "title": "Customers: sales and quantity",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "CustomerName"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qDef": "Sum(SalesAmount)",
+                "qLabel": "Sales"
+              }
+            },
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qDef": "Sum(Quantity)",
+                "qLabel": "Units"
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "pivot-cat",
+          "qType": "pivot-table"
+        },
+        "visualization": "pivot-table",
+        "title": "Category by year",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "Category"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            },
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "Year"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-sales",
+              "qDef": {
+                "qDef": ""
+              }
+            },
+            {
+              "qLibraryId": "m-last-year",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "tree-prod",
+          "qType": "treemap"
+        },
+        "visualization": "treemap",
+        "title": "Products",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "Category"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            },
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "ProductName"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-sales",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "map-country",
+          "qType": "map"
+        },
+        "visualization": "map",
+        "title": "Customers by country",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "",
+              "qDef": {
+                "qFieldDefs": [
+                  "CountryCode"
+                ],
+                "qFieldLabels": [
+                  ""
+                ]
+              },
+              "qOtherTotalSpec": {
+                "qOtherMode": "OTHER_OFF"
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-sales",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "bar-target",
+          "qType": "barchart"
+        },
+        "visualization": "barchart",
+        "title": "Sales against target",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "d-region",
+              "qDef": {
+                "qFieldDefs": []
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-vs-target",
+              "qDef": {
+                "qDef": ""
+              }
+            },
+            {
+              "qLibraryId": "m-target-year",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    },
+    {
+      "qProperty": {
+        "qInfo": {
+          "qId": "line-running",
+          "qType": "linechart"
+        },
+        "visualization": "linechart",
+        "title": "Running sales",
+        "qHyperCubeDef": {
+          "qDimensions": [
+            {
+              "qLibraryId": "d-calendar",
+              "qDef": {
+                "qFieldDefs": []
+              }
+            }
+          ],
+          "qMeasures": [
+            {
+              "qLibraryId": "m-running",
+              "qDef": {
+                "qDef": ""
+              }
+            }
+          ]
+        }
+      },
+      "qChildren": []
+    }
+  ]
+}

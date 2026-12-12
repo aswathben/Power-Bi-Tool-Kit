@@ -1,0 +1,41 @@
+CustomerID,CustomerName,Segment,CountryCode
+C001,Finley Hale Ltd,Consumer,US
+C002,Blake Rivers Ltd,Consumer,US
+C003,Indy Moss Ltd,Corporate,CA
+C004,Gray Frost Ltd,Corporate,DE
+C005,Blake Frost Ltd,Corporate,CA
+C006,Drew Stone Ltd,Home Office,AU
+C007,Avery Moss Ltd,Corporate,GB
+C008,Emery Frost Ltd,Corporate,CA
+C009,Jordan Reed Ltd,Home Office,GB
+C010,Blake Moss Ltd,Consumer,CA
+C011,Indy Rivers Ltd,Home Office,US
+C012,Jordan Moss Ltd,Consumer,AU
+C013,Finley Wells Ltd,Home Office,BR
+C014,Finley Reed Ltd,Corporate,GB
+C015,Drew Rivers Ltd,Home Office,FR
+C016,Indy Wells Ltd,Consumer,BR
+C017,Emery Rivers Ltd,Corporate,AU
+C018,Casey Lane Ltd,Corporate,BR
+C019,Gray Stone Ltd,Home Office,CA
+C020,Indy Lane Ltd,Consumer,JP
+C021,Jordan Wells Ltd,Home Office,BR
+C022,Blake Rivers Ltd,Consumer,BR
+C023,Blake Stone Ltd,Home Office,FR
+C024,Jordan Wells Ltd,Consumer,AU
+C025,Finley Stone Ltd,Consumer,JP
+C026,Casey Rivers Ltd,Consumer,US
+C027,Drew Reed Ltd,Corporate,DE
+C028,Gray Frost Ltd,Consumer,CA
+C029,Casey Wells Ltd,Consumer,FR
+C030,Casey Frost Ltd,Home Office,FR
+C031,Gray Lane Ltd,Home Office,AU
+C032,Drew Hale Ltd,Corporate,GB
+C033,Casey Moss Ltd,Home Office,DE
+C034,Avery Wells Ltd,Home Office,GB
+C035,Emery Reed Ltd,Corporate,GB
+C036,Gray Lane Ltd,Home Office,JP
+C037,Casey Stone Ltd,Consumer,AU
+C038,Gray Frost Ltd,Consumer,CA
+C039,Harper Frost Ltd,Corporate,DE
+C040,Blake Moss Ltd,Consumer,GB

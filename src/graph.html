@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --red:#D71920; --red-soft:#FDECEC; --ink:#1E2024; --g7:#4A4E55; --g5:#80858D; --g3:#D5D8DC; --g2:#E7E9EC; --g1:#F2F3F5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:"Source Sans Pro","Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink); }
+  #root { position:relative; height:100%; border:1px solid var(--g3); border-radius:16px; overflow:hidden; display:flex;
+    background:#fff; }
+  #list { width:220px; flex:none; border-right:1px solid var(--g2); display:flex; flex-direction:column; background:#FCFCFD; }
+  #list.hide { display:none; }
+  #list .q { margin:12px; display:flex; align-items:center; gap:6px; border:1px solid var(--g3); border-radius:10px; padding:0 10px; height:34px; background:#fff; }
+  #list .q input { border:none; outline:none; font:inherit; font-size:13px; flex:1; min-width:0; }
+  #items { overflow-y:auto; flex:1; padding:0 8px 10px; }
+  .li { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:13px; color:var(--g7); }
+  .li:hover { background:var(--g1); }
+  .li.on { background:var(--red-soft); color:var(--ink); font-weight:600; }
+  .li i { width:8px; height:8px; border-radius:2px; flex:none; }
+  .li span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .li small { color:var(--g5); font-size:11px; }
+  .grp { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--g5); padding:10px 8px 4px; }
+  #stage { position:relative; flex:1; overflow:hidden; background-color:#FAFAFB;
+    background-image:radial-gradient(var(--g3) 1px, transparent 1px); background-size:22px 22px; cursor:grab; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .node { position:absolute; width:196px; min-height:48px; background:#fff; border:1px solid var(--g3); border-radius:11px;
+    padding:7px 10px 7px 14px; cursor:pointer; box-shadow:0 2px 6px rgba(30,32,36,.05); transition:opacity .15s, box-shadow .15s, border-color .15s; }
+  .node:before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:4px; border-radius:0 4px 4px 0; background:var(--c); }
+  .node:hover { box-shadow:0 6px 16px rgba(30,32,36,.10); }
+  .node.focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(215,25,32,.15); }
+  .node.dim { opacity:.25; }
+  .node .k { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--c); }
+  .node .n { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .node .s { font-size:11px; color:var(--g5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .colhead { position:absolute; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--g5); width:196px; text-align:center; }
+  .tools { position:absolute; left:12px; top:12px; display:flex; gap:8px; z-index:4; }
+  .grpb { display:flex; background:#fff; border:1px solid var(--g3); border-radius:10px; overflow:hidden; }
+  .grpb button { border:none; background:none; height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; color:var(--g7); cursor:pointer; }
+  .grpb button:hover { background:var(--g1); }
+  .grpb button + button { border-left:1px solid var(--g2); }
+  .legend { position:absolute; left:12px; bottom:12px; z-index:4; background:#fff; border:1px solid var(--g3); border-radius:10px; padding:6px 10px;
+    display:flex; gap:12px; font-size:12px; color:var(--g7); flex-wrap:wrap; max-width:calc(100% - 24px); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  #panel { position:absolute; right:0; top:0; bottom:0; width:300px; background:#fff; border-left:1px solid var(--g3);
+    box-shadow:-10px 0 30px rgba(30,32,36,.08); transform:translateX(105%); transition:transform .2s; z-index:6; display:flex; flex-direction:column; }
+  #panel.open { transform:none; }
+  .ph { padding:14px 16px; border-bottom:1px solid var(--g2); display:flex; gap:10px; align-items:flex-start; }
+  .ph .t { font-weight:700; font-size:16px; word-break:break-word; }
+  .ph .k { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+  .ph button { margin-left:auto; border:none; background:none; cursor:pointer; color:var(--g5); font-size:18px; line-height:1; }
+  .pb { padding:14px 16px; overflow-y:auto; flex:1; font-size:13px; }
+  .prop { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--g2); }
+  .prop span:first-child { color:var(--g5); flex:none; }
+  .prop span:last-child { text-align:right; word-break:break-all; }
+  pre { background:var(--g1); border-radius:8px; padding:10px; font-size:12px; white-space:pre-wrap; word-break:break-word; margin:8px 0 0; }
+  .h5 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--g5); font-weight:700; margin:14px 0 6px; }
+  .chip { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--g2); border-radius:8px; margin-bottom:6px; cursor:pointer; }
+  .chip:hover { background:var(--g1); }
+  .chip i { width:8px; height:8px; border-radius:2px; flex:none; }
+  .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--g5); font-size:14px; text-align:center; padding:20px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="list"><div class="q"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#80858D" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Search" autocomplete="off"></div><div id="items"></div></div>
+  <div id="stage">
+    <div id="world"><svg id="edges" width="1" height="1"></svg></div>
+    <div class="tools"><div class="grpb"><button id="zo">−</button><button id="zi">+</button><button id="fit">Fit</button></div>
+      <div class="grpb" id="depthbox"><button id="dm" title="Fewer levels">Levels −</button><button id="dp" title="More levels">Levels +</button></div></div>
+    <div class="legend" id="legend"></div>
+    <aside id="panel"></aside>
+  </div>
+</div>
+<script>
+const G = __DATA__;
+const W = 196, H = 54, GX = 262, GY = 70;
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kinds = G.kinds || {};
+const kc = k => (kinds[k] && kinds[k].color) || '#80858D';
+const kl = k => (kinds[k] && kinds[k].label) || k;
+const byId = Object.fromEntries(G.nodes.map(n => [n.id, n]));
+const inc = {}, out = {};
+G.nodes.forEach(n => { inc[n.id] = []; out[n.id] = []; });
+G.edges.forEach(e => { if (byId[e.source] && byId[e.target]) { out[e.source].push(e.target); inc[e.target].push(e.source); } });
+
+const stage = document.getElementById('stage'), world = document.getElementById('world'), svg = document.getElementById('edges');
+const panel = document.getElementById('panel');
+let view = {x: 0, y: 0, k: 1}, pos = {}, shown = [], focus = G.focus || null, depth = G.depth || 3, highlighted = null;
+
+document.getElementById('legend').innerHTML = Object.entries(kinds).map(([k, v]) => `<span><i style="background:${v.color}"></i>${esc(v.label)}</span>`).join('')
+  + (G.mode === 'focus' ? '<span>Left = depends on · right = used by</span>' : '<span>Click a box to trace its path</span>');
+if (G.mode !== 'focus') { document.getElementById('list').classList.add('hide'); document.getElementById('depthbox').style.display = 'none'; }
+
+// ---------- list (focus mode)
+function renderList() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const groups = {};
+  G.nodes.filter(n => (G.listKinds || []).includes(n.kind) && (!q || n.label.toLowerCase().includes(q) || (n.sub || '').toLowerCase().includes(q)))
+    .forEach(n => (groups[n.kind] = groups[n.kind] || []).push(n));
+  document.getElementById('items').innerHTML = Object.entries(groups).map(([k, arr]) =>
+    `<div class="grp">${esc(kl(k))} · ${arr.length}</div>` + arr.sort((a, b) => a.label.localeCompare(b.label)).map(n =>
+      `<div class="li ${n.id === focus ? 'on' : ''}" data-id="${esc(n.id)}"><i style="background:${kc(n.kind)}"></i><span title="${esc(n.label)}">${esc(n.label)}</span><small>${inc[n.id].length}↙ ${out[n.id].length}↗</small></div>`).join('')).join('')
+    || '<div class="grp">No matches</div>';
+  document.querySelectorAll('.li').forEach(el => el.onclick = () => setFocus(el.dataset.id));
+}
+document.getElementById('q').addEventListener('input', renderList);
+
+// ---------- layout
+function bfs(start, nb, maxD) {
+  const lv = {[start]: 0}; let fr = [start];
+  for (let d = 1; d <= maxD && fr.length; d++) {
+    const nx = [];
+    fr.forEach(id => nb[id].forEach(m => { if (lv[m] === undefined) { lv[m] = d; nx.push(m); } }));
+    fr = nx;
+  }
+  return lv;
+}
+function layout() {
+  let level = {};
+  if (G.mode === 'focus') {
+    if (!focus) { shown = []; return; }
+    const up = bfs(focus, inc, depth), down = bfs(focus, out, depth);
+    Object.entries(up).forEach(([id, d]) => level[id] = -d);
+    Object.entries(down).forEach(([id, d]) => { if (level[id] === undefined || d < -level[id]) level[id] = d; });
+    level[focus] = 0;
+  } else {
+    G.nodes.forEach(n => level[n.id] = n.level || 0);
+  }
+  shown = Object.keys(level);
+  const cols = {};
+  shown.forEach(id => (cols[level[id]] = cols[level[id]] || []).push(id));
+  const keys = Object.keys(cols).map(Number).sort((a, b) => a - b);
+  // order by barycentre of already-placed neighbours (two sweeps)
+  const order = {};
+  keys.forEach(k => cols[k].sort((a, b) => byId[a].label.localeCompare(byId[b].label)).forEach((id, i) => order[id] = i));
+  for (let pass = 0; pass < 2; pass++) {
+    keys.forEach(k => {
+      const bc = id => { const nb = [...inc[id], ...out[id]].filter(m => order[m] !== undefined && level[m] !== k);
+        return nb.length ? nb.reduce((s, m) => s + order[m], 0) / nb.length : order[id]; };
+      cols[k].sort((a, b) => bc(a) - bc(b)).forEach((id, i) => order[id] = i);
+    });
+  }
+  pos = {};
+  keys.forEach(k => { const arr = cols[k], h = arr.length * GY;
+    arr.forEach((id, i) => pos[id] = {x: k * GX, y: i * GY - h / 2}); });
+  world.querySelectorAll('.node, .colhead').forEach(el => el.remove());
+  if (G.columnLabels) keys.forEach(k => { const lab = G.columnLabels[k]; if (!lab) return;
+    const minY = Math.min(...cols[k].map(id => pos[id].y));
+    world.insertAdjacentHTML('beforeend', `<div class="colhead" style="left:${k * GX}px;top:${minY - 28}px">${esc(lab)}</div>`); });
+  shown.forEach(id => {
+    const n = byId[id], el = document.createElement('div');
+    el.className = 'node' + (id === focus ? ' focus' : '');
+    el.style.setProperty('--c', kc(n.kind));
+    el.style.left = pos[id].x + 'px'; el.style.top = pos[id].y + 'px';
+    el.dataset.id = id;
+    el.innerHTML = `<div class="k">${esc(kl(n.kind))}</div><div class="n" title="${esc(n.label)}">${esc(n.label)}</div>${n.sub ? `<div class="s" title="${esc(n.sub)}">${esc(n.sub)}</div>` : ''}`;
+    el.addEventListener('mousedown', e => e.stopPropagation());
+    el.onclick = () => G.mode === 'focus' ? setFocus(id) : select(id);
+    world.appendChild(el);
+  });
+  drawEdges();
+}
+function chain(id) {
+  const s = new Set([id]);
+  const walk = (start, nb) => { const st = [start]; while (st.length) { const c = st.pop(); nb[c].forEach(m => { if (!s.has(m)) { s.add(m); st.push(m); } }); } };
+  walk(id, inc); walk(id, out); return s;
+}
+function drawEdges() {
+  svg.innerHTML = '';
+  const on = highlighted ? chain(highlighted) : null;
+  const set = new Set(shown);
+  world.querySelectorAll('.node').forEach(el => el.classList.toggle('dim', !!on && !on.has(el.dataset.id)));
+  G.edges.forEach(e => {
+    if (!set.has(e.source) || !set.has(e.target)) return;
+    const a = pos[e.source], b = pos[e.target];
+    const el = world.querySelector(`.node[data-id="${CSS.escape(e.source)}"]`), el2 = world.querySelector(`.node[data-id="${CSS.escape(e.target)}"]`);
+    const ha = el ? el.offsetHeight : H, hb = el2 ? el2.offsetHeight : H;
+    let x1 = a.x + W, y1 = a.y + ha / 2, x2 = b.x, y2 = b.y + hb / 2;
+    if (b.x <= a.x) { x1 = a.x + W; x2 = b.x + W; }
+    const dx = Math.max(50, Math.abs(x2 - x1) / 2);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x1},${y1} C${x1 + dx},${y1} ${x2 - (b.x <= a.x ? -dx : dx)},${y2} ${x2},${y2}`);
+    p.setAttribute('fill', 'none');
+    const lit = !on || (on.has(e.source) && on.has(e.target));
+    p.setAttribute('stroke', lit ? kc(byId[e.source].kind) : '#D5D8DC');
+    p.setAttribute('stroke-width', lit && on ? 2.6 : 1.8); p.setAttribute('opacity', lit ? .85 : .35);
+    svg.appendChild(p);
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x2); c.setAttribute('cy', y2); c.setAttribute('r', 3.5); c.setAttribute('fill', lit ? kc(byId[e.source].kind) : '#D5D8DC');
+    svg.appendChild(c);
+  });
+}
+
+// ---------- panel
+function chipList(ids) {
+  return ids.length ? ids.map(i => `<div class="chip" data-id="${esc(i)}"><i style="background:${kc(byId[i].kind)}"></i>${esc(byId[i].label)}<span style="margin-left:auto;color:var(--g5);font-size:11px">${esc(kl(byId[i].kind))}</span></div>`).join('') : '<div style="color:var(--g5)">None</div>';
+}
+function openPanel(id) {
+  const n = byId[id];
+  const props = Object.entries(n.props || {}).filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => `<div class="prop"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+  panel.innerHTML = `<div class="ph"><div><div class="k" style="color:${kc(n.kind)}">${esc(kl(n.kind))}</div><div class="t">${esc(n.label)}</div>${n.sub ? `<div style="color:var(--g5);font-size:12px">${esc(n.sub)}</div>` : ''}</div><button id="pc">×</button></div>
+    <div class="pb">${props}${n.code ? `<div class="h5">${esc(G.codeLabel || 'Expression')}</div><pre>${esc(n.code)}</pre>` : ''}
+    <div class="h5">${esc(G.inLabel || 'Depends on')} (${inc[id].length})</div>${chipList(inc[id])}
+    <div class="h5">${esc(G.outLabel || 'Used by')} (${out[id].length})</div>${chipList(out[id])}</div>`;
+  panel.classList.add('open');
+  document.getElementById('pc').onclick = () => { panel.classList.remove('open'); highlighted = null; drawEdges(); };
+  panel.querySelectorAll('.chip').forEach(c => c.onclick = () => G.mode === 'focus' ? setFocus(c.dataset.id) : select(c.dataset.id));
+}
+function setFocus(id) { focus = id; highlighted = null; renderList(); layout(); openPanel(id); fit(); }
+function select(id) { highlighted = id; drawEdges(); openPanel(id);
+  world.querySelectorAll('.node').forEach(el => el.classList.toggle('focus', el.dataset.id === id)); }
+
+// ---------- view
+function apply() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; }
+function fit() {
+  if (!shown.length) return;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  shown.forEach(id => { const p = pos[id]; x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y - 30); x2 = Math.max(x2, p.x + W); y2 = Math.max(y2, p.y + H); });
+  const Wd = stage.clientWidth - (panel.classList.contains('open') ? 300 : 0), Ht = stage.clientHeight;
+  view.k = Math.max(0.2, Math.min(1.1, (Wd - 40) / (x2 - x1), (Ht - 100) / (y2 - y1)));
+  view.x = Wd / 2 - (x1 + x2) / 2 * view.k; view.y = Ht / 2 + 10 - (y1 + y2) / 2 * view.k; apply();
+}
+function zoom(f, cx, cy) { const k = Math.min(2.5, Math.max(0.2, view.k * f)); view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply(); }
+stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+stage.addEventListener('mousedown', e => {
+  if (e.target.closest('#panel, .tools')) return;
+  const sx = e.clientX, sy = e.clientY, ox = view.x, oy = view.y;
+  const mv = ev => { view.x = ox + ev.clientX - sx; view.y = oy + ev.clientY - sy; apply(); };
+  const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+});
+document.getElementById('zi').onclick = () => zoom(1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('zo').onclick = () => zoom(1 / 1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('fit').onclick = fit;
+document.getElementById('dp').onclick = () => { depth = Math.min(10, depth + 1); layout(); fit(); };
+document.getElementById('dm').onclick = () => { depth = Math.max(1, depth - 1); layout(); fit(); };
+
+// ---------- init
+if (!G.nodes.length) stage.insertAdjacentHTML('beforeend', `<div class="empty">${esc(G.emptyText || 'Nothing to show.')}</div>`);
+if (G.mode === 'focus') {
+  renderList();
+  if (!focus) { const first = G.nodes.find(n => (G.listKinds || []).includes(n.kind)); focus = first && first.id; }
+  if (focus) setFocus(focus);
+} else { layout(); requestAnimationFrame(fit); }
+setTimeout(fit, 150); setTimeout(fit, 600);  // re-fit once the iframe has its final size
+let last = '';
+new ResizeObserver(() => { const s = stage.clientWidth + 'x' + stage.clientHeight; if (s !== last && stage.clientWidth) { last = s; fit(); } }).observe(stage);
+</script>
+</body>
+</html>

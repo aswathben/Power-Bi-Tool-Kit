@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --red:#D71920; --red-dark:#A8121A; --red-soft:#FDECEC;
+    --ink:#1E2024; --g7:#4A4E55; --g5:#80858D; --g3:#D5D8DC; --g2:#E7E9EC; --g1:#F2F3F5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: "Source Sans Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink); background: transparent; }
+  #root { position:relative; height:100%; border:1px solid var(--g3); border-radius:16px; overflow:hidden;
+    background-color:#FAFAFB; background-image: radial-gradient(var(--g3) 1px, transparent 1px); background-size: 22px 22px; }
+  #viewport { position:absolute; inset:0; cursor:grab; }
+  #viewport.panning { cursor:grabbing; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  #edges .hit { pointer-events:stroke; cursor:pointer; }
+
+  /* Toolbar */
+  .toolbar { position:absolute; left:14px; top:14px; display:flex; gap:8px; align-items:center; z-index:5; flex-wrap:wrap; max-width:calc(100% - 28px); }
+  .group { display:flex; align-items:center; background:#fff; border:1px solid var(--g3); border-radius:10px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04); overflow:hidden; }
+  .group button { border:none; background:none; height:34px; min-width:34px; padding:0 10px; cursor:pointer; color:var(--g7);
+    font:inherit; font-size:13px; display:flex; align-items:center; gap:6px; }
+  .group button:hover { background:var(--g1); color:var(--ink); }
+  .group button + button { border-left:1px solid var(--g2); }
+  .zoomlabel { font-size:12px; color:var(--g5); min-width:46px; text-align:center; border-left:1px solid var(--g2); border-right:1px solid var(--g2); line-height:34px; }
+  .search { display:flex; align-items:center; gap:6px; padding:0 10px; height:34px; }
+  .search input { border:none; outline:none; font:inherit; font-size:13px; width:170px; color:var(--ink); background:transparent; }
+  .legend { position:absolute; right:14px; bottom:14px; z-index:5; background:#fff; border:1px solid var(--g3); border-radius:10px;
+    padding:8px 12px; font-size:12px; color:var(--g7); display:flex; gap:14px; align-items:center; }
+  .legend svg { vertical-align:middle; margin-right:4px; }
+
+  /* Table cards */
+  .card { position:absolute; width:236px; background:#fff; border:1px solid var(--g3); border-radius:12px;
+    box-shadow:0 2px 8px rgba(30,32,36,.06); transition: box-shadow .15s, opacity .15s, border-color .15s; }
+  .card:hover { box-shadow:0 6px 18px rgba(30,32,36,.10); }
+  .card.selected { border-color:var(--red); box-shadow:0 0 0 3px rgba(215,25,32,.15), 0 6px 18px rgba(30,32,36,.10); }
+  .card.faded { opacity:.35; }
+  .card.match { border-color:var(--red); }
+  .head { height:42px; display:flex; align-items:center; gap:8px; padding:0 8px 0 12px; border-bottom:1px solid var(--g2);
+    cursor:move; user-select:none; border-radius:12px 12px 0 0; }
+  .card.min .head { border-bottom:none; border-radius:12px; }
+  .ticon { width:22px; height:22px; border-radius:6px; background:var(--red-soft); display:flex; align-items:center; justify-content:center; flex:none; }
+  .tname { font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+  .tcount { font-size:11px; color:var(--g5); background:var(--g1); border-radius:999px; padding:1px 7px; flex:none; }
+  .hbtn { width:24px; height:24px; border:none; background:none; border-radius:6px; cursor:pointer; color:var(--g5);
+    display:flex; align-items:center; justify-content:center; flex:none; padding:0; }
+  .hbtn:hover { background:var(--g1); color:var(--ink); }
+  .hbtn.on { color:var(--red); }
+  .body { overflow-y:auto; overflow-x:hidden; }
+  .card.min .body { display:none; }
+  .body::-webkit-scrollbar { width:6px; } .body::-webkit-scrollbar-thumb { background:var(--g3); border-radius:6px; }
+  .row { height:26px; display:flex; align-items:center; gap:8px; padding:0 10px 0 12px; font-size:13px; color:var(--g7); position:relative; }
+  .row:hover { background:var(--g1); }
+  .row.hl { background:var(--hl); color:var(--ink); font-weight:600; }
+  .row .ty { font-size:9px; font-weight:700; color:var(--g5); width:24px; text-align:center; flex:none; border:1px solid var(--g2); border-radius:4px; line-height:14px; }
+  .row .ty.m { color:var(--red); border-color:#F6C9CB; background:var(--red-soft); }
+  .row .cn { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .keys { display:flex; gap:3px; flex:none; }
+  .row .keys i { width:8px; height:8px; border-radius:50%; display:block; }
+  .section { font-size:10px; font-weight:700; letter-spacing:.08em; color:var(--g5); text-transform:uppercase; padding:8px 12px 4px; }
+
+  /* Side panel */
+  #panel { position:absolute; top:0; right:0; bottom:0; width:330px; background:#fff; border-left:1px solid var(--g3);
+    box-shadow:-10px 0 30px rgba(30,32,36,.08); transform:translateX(105%); transition:transform .22s ease; z-index:10;
+    display:flex; flex-direction:column; }
+  #panel.open { transform:none; }
+  .ph { display:flex; align-items:center; gap:10px; padding:16px 16px 12px; border-bottom:1px solid var(--g2); }
+  .ph .chip { width:12px; height:12px; border-radius:4px; flex:none; }
+  .ph .tt { font-weight:700; font-size:16px; flex:1; }
+  .ph .sub { font-size:12px; color:var(--g5); }
+  .pb { padding:16px; overflow-y:auto; flex:1; }
+  .end { border:1px solid var(--g3); border-radius:12px; padding:12px 14px; }
+  .end .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--g5); font-weight:700; display:flex; justify-content:space-between; }
+  .end .tb { font-weight:700; font-size:15px; margin-top:4px; }
+  .end .col { margin-top:6px; display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:3px 9px; border-radius:8px; font-weight:600; }
+  .link { display:flex; align-items:center; gap:10px; padding:10px 0 10px 18px; color:var(--g5); font-size:12px; }
+  .link .bar { width:3px; height:34px; border-radius:3px; }
+  .props { margin-top:16px; border-top:1px solid var(--g2); }
+  .prop { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--g2); font-size:13px; color:var(--g7); }
+  .prop b { color:var(--ink); font-weight:600; }
+  .tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+  .tag.red { background:var(--red-soft); color:var(--red-dark); }
+  .tag.grey { background:var(--g1); color:var(--g7); }
+  .pbtn { margin-top:16px; width:100%; height:36px; border-radius:10px; border:1px solid var(--g3); background:#fff; font:inherit;
+    font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
+  .pbtn:hover { border-color:var(--red); color:var(--red); }
+  .rel-item { display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--g2); border-radius:10px; margin-bottom:8px; cursor:pointer; font-size:13px; }
+  .rel-item:hover { border-color:var(--g3); background:var(--g1); }
+  .rel-item i { width:10px; height:10px; border-radius:3px; flex:none; }
+  .rel-item span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .h5 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--g5); font-weight:700; margin:16px 0 8px; }
+  .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--g5); font-size:14px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="viewport"><div id="world"><svg id="edges" width="1" height="1"></svg></div></div>
+
+  <div class="toolbar">
+    <div class="group search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#80858D" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" placeholder="Find a table or column" autocomplete="off">
+    </div>
+    <div class="group">
+      <button id="zout" title="Zoom out"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <div class="zoomlabel" id="zl">100%</div>
+      <button id="zin" title="Zoom in"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="fit" title="Fit to screen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Fit</button>
+    </div>
+    <div class="group">
+      <button id="collapse" title="Minimise all tables"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>Minimise all</button>
+      <button id="expand" title="Restore all tables"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Restore all</button>
+      <button id="relayout" title="Reset layout"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><svg width="28" height="8"><path d="M1 4h26" stroke="#4A4E55" stroke-width="2.5"/></svg>Active</span>
+    <span><svg width="28" height="8"><path d="M1 4h26" stroke="#4A4E55" stroke-width="2.5" stroke-dasharray="5 4"/></svg>Inactive</span>
+    <span><b>1</b> / <b>*</b> one / many</span>
+    <span>Click a line for details</span>
+  </div>
+
+  <aside id="panel"></aside>
+</div>
+
+<script>
+const DATA = __DATA__;
+const PALETTE = ['#D71920','#2563EB','#059669','#D97706','#7C3AED','#0891B2','#DB2777','#65A30D','#EA580C','#4F46E5','#0D9488','#B45309','#9333EA','#0284C7','#BE123C','#15803D'];
+const CARD_W = 236, HEAD_H = 42, ROW_H = 26, MAX_ROWS = 10;
+
+const viewport = document.getElementById('viewport');
+const world = document.getElementById('world');
+const svg = document.getElementById('edges');
+const panel = document.getElementById('panel');
+const NS = 'http://www.w3.org/2000/svg';
+
+const tables = DATA.tables;
+const rels = DATA.relationships.map((r, i) => ({...r, id: i, color: PALETTE[i % PALETTE.length]}));
+const byName = Object.fromEntries(tables.map(t => [t.name, t]));
+const state = Object.fromEntries(tables.map(t => [t.name, 'normal'])); // normal | min | max
+let pos = {};
+let view = {x: 0, y: 0, k: 1};
+let selected = null; // {type:'rel', id} | {type:'table', name}
+const cards = {};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+if (!tables.length) {
+  document.getElementById('root').insertAdjacentHTML('beforeend', '<div class="empty">No tables found in this model.</div>');
+}
+
+// ---------- type badges ----------
+function typeBadge(c) {
+  if (c.kind === 'measure') return '<span class="ty m">fx</span>';
+  const t = String(c.type || '').toLowerCase();
+  let label = 'Abc';
+  if (/int|float|double|decimal|number|currency|int64/.test(t)) label = '123';
+  else if (/date|time/.test(t)) label = 'DT';
+  else if (/bool/.test(t)) label = 'T/F';
+  return `<span class="ty">${label}</span>`;
+}
+
+// ---------- keys per column ----------
+const colKeys = {}; // "table||col" -> [rel]
+rels.forEach(r => {
+  [[r.from_table, r.from_column], [r.to_table, r.to_column]].forEach(([t, c]) => {
+    (colKeys[t + '||' + c] = colKeys[t + '||' + c] || []).push(r);
+  });
+});
+
+// ---------- build cards ----------
+tables.forEach(t => {
+  const el = document.createElement('div');
+  el.className = 'card';
+  const cols = t.columns.filter(c => c.kind !== 'measure');
+  const meas = t.columns.filter(c => c.kind === 'measure');
+  const rowHtml = c => {
+    const ks = colKeys[t.name + '||' + c.name] || [];
+    const dots = ks.map(r => `<i style="background:${r.color}"></i>`).join('');
+    return `<div class="row" data-col="${esc(c.name)}">${typeBadge(c)}<span class="cn" title="${esc(c.name)}">${esc(c.name)}</span><span class="keys">${dots}</span></div>`;
+  };
+  el.innerHTML = `
+    <div class="head">
+      <span class="ticon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D71920" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
+      <span class="tname" title="${esc(t.name)}">${esc(t.name)}</span>
+      <span class="tcount">${cols.length}${meas.length ? ' · ' + meas.length + ' fx' : ''}</span>
+      <button class="hbtn bmin" title="Minimise"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button class="hbtn bmax" title="Maximise"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    </div>
+    <div class="body">${cols.map(rowHtml).join('')}${meas.length ? '<div class="section">Measures</div>' + meas.map(rowHtml).join('') : ''}</div>`;
+  world.appendChild(el);
+  cards[t.name] = el;
+  const body = el.querySelector('.body');
+  body.addEventListener('scroll', drawEdges);
+  el.querySelector('.bmin').addEventListener('click', e => { e.stopPropagation(); setState(t.name, state[t.name] === 'min' ? 'normal' : 'min'); });
+  el.querySelector('.bmax').addEventListener('click', e => { e.stopPropagation(); setState(t.name, state[t.name] === 'max' ? 'normal' : 'max'); });
+  // drag via header
+  const head = el.querySelector('.head');
+  head.addEventListener('mousedown', e => {
+    if (e.target.closest('.hbtn')) return;
+    e.stopPropagation();
+    const sx = e.clientX, sy = e.clientY, ox = pos[t.name].x, oy = pos[t.name].y;
+    let moved = false;
+    const mv = ev => {
+      const dx = (ev.clientX - sx) / view.k, dy = (ev.clientY - sy) / view.k;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      pos[t.name] = {x: ox + dx, y: oy + dy};
+      placeCard(t.name); drawEdges();
+    };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
+      if (!moved) selectTable(t.name); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
+  applyState(t.name);
+});
+
+function rowCount(name) { return byName[name].columns.length + (byName[name].columns.some(c => c.kind === 'measure') ? 1 : 0); }
+function applyState(name) {
+  const el = cards[name], s = state[name], body = el.querySelector('.body');
+  el.classList.toggle('min', s === 'min');
+  el.querySelector('.bmin').classList.toggle('on', s === 'min');
+  el.querySelector('.bmax').classList.toggle('on', s === 'max');
+  el.querySelector('.bmin').title = s === 'min' ? 'Restore' : 'Minimise';
+  el.querySelector('.bmax').title = s === 'max' ? 'Restore' : 'Maximise';
+  const n = rowCount(name);
+  body.style.maxHeight = s === 'max' ? 'none' : (Math.min(n, MAX_ROWS) * ROW_H + 6) + 'px';
+}
+function setState(name, s) { state[name] = s; applyState(name); drawEdges(); }
+
+// ---------- layout ----------
+function cardH(name) {
+  if (state[name] === 'min') return HEAD_H;
+  const n = rowCount(name);
+  return HEAD_H + (state[name] === 'max' ? n : Math.min(n, MAX_ROWS)) * ROW_H + 6;
+}
+function autoLayout() {
+  const deg = Object.fromEntries(tables.map(t => [t.name, 0]));
+  const manySide = Object.fromEntries(tables.map(t => [t.name, 0]));
+  rels.forEach(r => { deg[r.from_table]++; deg[r.to_table]++;
+    if (String(r.cardinality).startsWith('M')) manySide[r.from_table]++; if (String(r.cardinality).endsWith('M')) manySide[r.to_table]++; });
+  const oneSide = Object.fromEntries(tables.map(t => [t.name, 0]));
+  rels.forEach(r => { const c = String(r.cardinality).split(':');
+    if (c[0] === '1') oneSide[r.from_table]++; if (c[1] === '1') oneSide[r.to_table]++; });
+  const nbrs = Object.fromEntries(tables.map(t => [t.name, new Set()]));
+  rels.forEach(r => { nbrs[r.from_table].add(r.to_table); nbrs[r.to_table].add(r.from_table); });
+  const connected = tables.filter(t => deg[t.name] > 0).map(t => t.name);
+  const loose = tables.filter(t => deg[t.name] === 0).map(t => t.name);
+  // facts: on the many side and never on the one side (fall back to the most connected table)
+  let facts = connected.filter(n => manySide[n] > 0 && oneSide[n] === 0).sort((a, b) => deg[b] - deg[a]);
+  if (!facts.length && connected.length) facts = [connected.slice().sort((a, b) => deg[b] - deg[a])[0]];
+  pos = {};
+  const gapX = 320;
+  facts.forEach((n, i) => { pos[n] = {x: (i - (facts.length - 1) / 2) * gapX, y: 0}; });
+  // BFS levels out from the facts; each level sits on its own ring
+  const level = {}; facts.forEach(n => level[n] = 0);
+  let frontier = facts.slice(), L = 0;
+  const levels = [];
+  while (frontier.length) {
+    const next = [];
+    frontier.forEach(n => nbrs[n].forEach(m => { if (level[m] === undefined) { level[m] = L + 1; next.push(m); } }));
+    if (next.length) levels.push(next);
+    frontier = next; L++;
+  }
+  // tables in components without a fact: treat as extra level-1 tables
+  const unplaced = connected.filter(n => level[n] === undefined);
+  if (unplaced.length) { if (!levels.length) levels.push([]); levels[0].push(...unplaced); }
+  const spanW = Math.max(facts.length - 1, 0) * gapX;
+  const angleOf = {};
+  levels.forEach((names, ring) => {
+    const rx = spanW / 2 + 430 + ring * 360, ry = 340 + ring * 290;
+    // desired angle: towards placed neighbours (outer rings follow their parent)
+    const want = n => {
+      const ps = [...nbrs[n]].filter(m => angleOf[m] !== undefined);
+      if (ring > 0 && ps.length) { const sx = ps.reduce((s, m) => s + Math.cos(angleOf[m]), 0), sy = ps.reduce((s, m) => s + Math.sin(angleOf[m]), 0); return Math.atan2(sy, sx); }
+      const xs = [...nbrs[n]].filter(m => pos[m]).map(m => pos[m].x);
+      const ax = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+      return ax <= 0 ? Math.PI : 0; // left or right of the fact row
+    };
+    let items = names.map(n => ({n, a: want(n)}));
+    if (ring === 0) {
+      // spread evenly around the ring, keeping left/right preference order
+      items.sort((p, q) => Math.cos(p.a) - Math.cos(q.a));
+      items.forEach((it, j) => it.a = -Math.PI / 2 - Math.PI + (j + 0.5) * (2 * Math.PI / items.length));
+    } else {
+      // keep near parent, but enforce a minimum angular gap
+      items.sort((p, q) => p.a - q.a);
+      const gap = Math.min(2 * Math.PI / Math.max(items.length, 1), 300 / ((rx + ry) / 2));
+      for (let j = 1; j < items.length; j++) if (items[j].a - items[j - 1].a < gap) items[j].a = items[j - 1].a + gap;
+    }
+    items.forEach(it => { angleOf[it.n] = it.a; pos[it.n] = {x: Math.cos(it.a) * rx, y: Math.sin(it.a) * ry}; });
+  });
+  // loose tables in a grid below
+  const top = Object.values(pos).reduce((m, p) => Math.max(m, p.y), -200) + 420;
+  const perRow = Math.max(4, Math.ceil(Math.sqrt(loose.length * 1.6)));
+  loose.forEach((n, i) => { pos[n] = {x: (i % perRow - (perRow - 1) / 2) * 280, y: top + Math.floor(i / perRow) * 340}; });
+  // centre cards on their points
+  Object.keys(pos).forEach(n => { pos[n] = {x: pos[n].x - CARD_W / 2, y: pos[n].y - cardH(n) / 2}; });
+  tables.forEach(t => placeCard(t.name));
+}
+function placeCard(n) { cards[n].style.left = pos[n].x + 'px'; cards[n].style.top = pos[n].y + 'px'; }
+
+// ---------- view ----------
+function applyView() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+  document.getElementById('zl').textContent = Math.round(view.k * 100) + '%';
+}
+function bounds(names) {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  names.forEach(n => { const p = pos[n]; x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y);
+    x2 = Math.max(x2, p.x + CARD_W); y2 = Math.max(y2, p.y + cards[n].offsetHeight); });
+  return {x1, y1, x2, y2};
+}
+function fitTo(names, maxK = 1.1) {
+  if (!names.length) return;
+  const b = bounds(names), W = viewport.clientWidth, H = viewport.clientHeight;
+  const panelW = panel.classList.contains('open') ? 330 : 0;
+  const pad = 70, topPad = 60;
+  const k = Math.min(maxK, (W - panelW - pad * 2) / (b.x2 - b.x1), (H - pad - topPad) / (b.y2 - b.y1));
+  view.k = Math.max(0.15, k);
+  view.x = (W - panelW) / 2 - ((b.x1 + b.x2) / 2) * view.k;
+  view.y = topPad / 2 + H / 2 - ((b.y1 + b.y2) / 2) * view.k;
+  applyView();
+}
+function zoomAt(f, cx, cy) {
+  const k = Math.min(2.5, Math.max(0.15, view.k * f));
+  view.x = cx - (cx - view.x) * (k / view.k); view.y = cy - (cy - view.y) * (k / view.k); view.k = k; applyView();
+}
+viewport.addEventListener('wheel', e => { e.preventDefault(); const r = viewport.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+viewport.addEventListener('mousedown', e => {
+  if (e.target.closest('.card') || e.target.classList.contains('hit')) return;
+  const sx = e.clientX, sy = e.clientY, ox = view.x, oy = view.y; let moved = false;
+  viewport.classList.add('panning');
+  const mv = ev => { if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 3) moved = true;
+    view.x = ox + ev.clientX - sx; view.y = oy + ev.clientY - sy; applyView(); };
+  const up = () => { viewport.classList.remove('panning'); window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
+    if (!moved) clearSelection(); };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+});
+const center = () => [viewport.clientWidth / 2, viewport.clientHeight / 2];
+document.getElementById('zin').onclick = () => zoomAt(1.2, ...center());
+document.getElementById('zout').onclick = () => zoomAt(1 / 1.2, ...center());
+document.getElementById('fit').onclick = () => fitTo(tables.map(t => t.name));
+document.getElementById('collapse').onclick = () => { tables.forEach(t => { state[t.name] = 'min'; applyState(t.name); }); drawEdges(); };
+document.getElementById('expand').onclick = () => { tables.forEach(t => { state[t.name] = 'normal'; applyState(t.name); }); drawEdges(); };
+document.getElementById('relayout').onclick = () => { autoLayout(); drawEdges(); fitTo(tables.map(t => t.name)); };
+
+// ---------- edges ----------
+function anchorY(table, col) {
+  const el = cards[table], p = pos[table];
+  if (state[table] === 'min') return p.y + HEAD_H / 2;
+  const body = el.querySelector('.body');
+  const row = [...body.querySelectorAll('.row')].find(r => r.dataset.col === col);
+  if (!row) return p.y + HEAD_H / 2;
+  const y = row.offsetTop - body.scrollTop + ROW_H / 2;
+  const clamped = Math.max(6, Math.min(body.clientHeight - 6, y));
+  return p.y + HEAD_H + clamped;
+}
+function drawEdges() {
+  svg.innerHTML = '';
+  const defs = document.createElementNS(NS, 'defs'); svg.appendChild(defs);
+  const sel = selected && selected.type === 'rel' ? selected.id : null;
+  const selT = selected && selected.type === 'table' ? selected.name : null;
+  // parallel edges between same pair get a small offset
+  const pairCount = {};
+  rels.forEach(r => {
+    const a = pos[r.from_table], b = pos[r.to_table];
+    if (!a || !b) return;
+    const key = [r.from_table, r.to_table].sort().join('||');
+    const nth = pairCount[key] = (pairCount[key] || 0) + 1;
+    const ac = a.x + CARD_W / 2, bc = b.x + CARD_W / 2;
+    let x1, x2, s1, s2;
+    if (Math.abs(ac - bc) < CARD_W * 0.6) { x1 = a.x + CARD_W; x2 = b.x + CARD_W; s1 = 1; s2 = 1; } // stacked: loop on right
+    else if (ac < bc) { x1 = a.x + CARD_W; x2 = b.x; s1 = 1; s2 = -1; }
+    else { x1 = a.x; x2 = b.x + CARD_W; s1 = -1; s2 = 1; }
+    const y1 = anchorY(r.from_table, r.from_column), y2 = anchorY(r.to_table, r.to_column);
+    const d = Math.max(60, Math.abs(x2 - x1) / 2) + (nth - 1) * 24;
+    const path = `M${x1},${y1} C${x1 + s1 * d},${y1} ${x2 + s2 * d},${y2} ${x2},${y2}`;
+    const faded = (sel !== null && sel !== r.id) || (selT && r.from_table !== selT && r.to_table !== selT);
+    const strong = sel === r.id || (selT && (r.from_table === selT || r.to_table === selT));
+    const g = document.createElementNS(NS, 'g');
+    g.style.opacity = faded ? 0.18 : 1;
+    const line = document.createElementNS(NS, 'path');
+    line.setAttribute('d', path); line.setAttribute('fill', 'none'); line.setAttribute('stroke', r.color);
+    line.setAttribute('stroke-width', strong ? 4 : 2.4); line.setAttribute('stroke-linecap', 'round');
+    if (!r.active) line.setAttribute('stroke-dasharray', '7 6');
+    g.appendChild(line);
+    // end caps: dot + cardinality label
+    const card = String(r.cardinality || 'M:1').split(':');
+    [[x1, y1, s1, card[0]], [x2, y2, s2, card[1]]].forEach(([x, y, s, c]) => {
+      const dot = document.createElementNS(NS, 'circle');
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 4.5);
+      dot.setAttribute('fill', '#fff'); dot.setAttribute('stroke', r.color); dot.setAttribute('stroke-width', 2.4);
+      g.appendChild(dot);
+      const bg = document.createElementNS(NS, 'rect');
+      const tx = x + s * 16;
+      bg.setAttribute('x', tx - 8); bg.setAttribute('y', y - 19); bg.setAttribute('width', 16); bg.setAttribute('height', 15);
+      bg.setAttribute('rx', 4); bg.setAttribute('fill', '#fff'); bg.setAttribute('stroke', r.color); bg.setAttribute('stroke-width', 1);
+      g.appendChild(bg);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', tx); t.setAttribute('y', y - 7.5); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', 11); t.setAttribute('font-weight', 700); t.setAttribute('fill', r.color);
+      t.textContent = c === 'M' ? '*' : '1';
+      g.appendChild(t);
+    });
+    svg.appendChild(g);
+    // cross-filter arrow(s) at midpoint
+    const L = line.getTotalLength();
+    const arrow = (at, dir) => {
+      const p = line.getPointAtLength(at), q = line.getPointAtLength(Math.min(L, Math.max(0, at + dir * 2)));
+      const ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+      const a = document.createElementNS(NS, 'path');
+      a.setAttribute('d', 'M-6,-5 L5,0 L-6,5 Z'); a.setAttribute('fill', r.color);
+      a.setAttribute('transform', `translate(${p.x},${p.y}) rotate(${ang})`);
+      g.appendChild(a);
+    };
+    // filter flows from the "one" side to the "many" side; path runs from -> to
+    const oneIsTo = card[1] === '1' && card[0] === 'M';
+    const oneIsFrom = card[0] === '1' && card[1] === 'M';
+    const dirSign = oneIsTo ? -1 : 1; // -1: arrow points from "to" back to "from"
+    if (String(r.cross_filter).toLowerCase() === 'both') { arrow(L / 2 - 9, 1); arrow(L / 2 + 9, -1); }
+    else arrow(L / 2, oneIsFrom ? 1 : dirSign);
+    // hit area
+    const hit = document.createElementNS(NS, 'path');
+    hit.setAttribute('d', path); hit.setAttribute('fill', 'none'); hit.setAttribute('stroke', 'transparent');
+    hit.setAttribute('stroke-width', 14); hit.classList.add('hit');
+    hit.addEventListener('mouseenter', () => { if (sel !== r.id) line.setAttribute('stroke-width', 3.6); });
+    hit.addEventListener('mouseleave', () => { if (sel !== r.id) line.setAttribute('stroke-width', strong ? 4 : 2.4); });
+    hit.addEventListener('mousedown', e => e.stopPropagation());
+    hit.addEventListener('click', e => { e.stopPropagation(); selectRel(r.id); });
+    const title = document.createElementNS(NS, 'title');
+    title.textContent = `${r.from_table}[${r.from_column}] → ${r.to_table}[${r.to_column}]`;
+    hit.appendChild(title);
+    g.appendChild(hit);
+  });
+}
+
+// ---------- selection + panel ----------
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function highlight() {
+  document.querySelectorAll('.row.hl').forEach(r => { r.classList.remove('hl'); r.style.removeProperty('--hl'); });
+  tables.forEach(t => cards[t.name].classList.remove('selected', 'faded'));
+  if (!selected) return;
+  if (selected.type === 'rel') {
+    const r = rels[selected.id];
+    tables.forEach(t => cards[t.name].classList.toggle('faded', t.name !== r.from_table && t.name !== r.to_table));
+    [[r.from_table, r.from_column], [r.to_table, r.to_column]].forEach(([t, c]) => {
+      const row = [...cards[t].querySelectorAll('.row')].find(x => x.dataset.col === c);
+      if (row) { row.classList.add('hl'); row.style.setProperty('--hl', hexA(r.color, .14));
+        const body = cards[t].querySelector('.body');
+        if (row.offsetTop < body.scrollTop || row.offsetTop > body.scrollTop + body.clientHeight - ROW_H) body.scrollTop = row.offsetTop - ROW_H * 2; }
+    });
+  } else {
+    const linked = new Set([selected.name]);
+    rels.forEach(r => { if (r.from_table === selected.name) linked.add(r.to_table); if (r.to_table === selected.name) linked.add(r.from_table); });
+    tables.forEach(t => cards[t.name].classList.toggle('faded', !linked.has(t.name)));
+    cards[selected.name].classList.add('selected');
+  }
+}
+const cardWord = c => c === 'M' ? 'Many (*)' : 'One (1)';
+const cardinalityText = c => ({'M:1': 'Many to one (*:1)', '1:M': 'One to many (1:*)', '1:1': 'One to one (1:1)', 'M:M': 'Many to many (*:*)'})[c] || c;
+function closeBtn() { return `<button class="hbtn" id="pclose" title="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`; }
+function selectRel(id) {
+  selected = {type: 'rel', id};
+  const r = rels[id];
+  const card = String(r.cardinality || 'M:1').split(':');
+  const fmt = v => (v === null || v === undefined || v === '' || Number.isNaN(v)) ? '—' : Number(v).toLocaleString();
+  panel.innerHTML = `
+    <div class="ph"><span class="chip" style="background:${r.color}"></span>
+      <div style="flex:1"><div class="tt">Relationship</div><div class="sub">${esc(r.from_table)} → ${esc(r.to_table)}</div></div>${closeBtn()}</div>
+    <div class="pb">
+      <div class="end"><div class="lbl"><span>From</span><span>${cardWord(card[0])}</span></div>
+        <div class="tb">${esc(r.from_table)}</div>
+        <span class="col" style="background:${hexA(r.color, .12)};color:${r.color}">${esc(r.from_column)}</span></div>
+      <div class="link"><span class="bar" style="background:${r.color};${r.active ? '' : 'background:repeating-linear-gradient(180deg,' + r.color + ' 0 6px,transparent 6px 11px)'}"></span>
+        ${cardinalityText(r.cardinality)} · filter ${String(r.cross_filter).toLowerCase() === 'both' ? 'both ways' : 'single direction'}</div>
+      <div class="end"><div class="lbl"><span>To</span><span>${cardWord(card[1])}</span></div>
+        <div class="tb">${esc(r.to_table)}</div>
+        <span class="col" style="background:${hexA(r.color, .12)};color:${r.color}">${esc(r.to_column)}</span></div>
+      <div class="props">
+        <div class="prop"><span>Cardinality</span><b>${cardinalityText(r.cardinality)}</b></div>
+        <div class="prop"><span>Cross-filter direction</span><b>${esc(r.cross_filter || 'Single')}</b></div>
+        <div class="prop"><span>Active</span><span class="tag ${r.active ? 'grey' : 'red'}">${r.active ? 'Yes' : 'No'}</span></div>
+        <div class="prop"><span>Assume referential integrity</span><span class="tag grey">${r.rely_ri ? 'Yes' : 'No'}</span></div>
+        <div class="prop"><span>Keys on "from" side</span><b>${fmt(r.from_keys)}</b></div>
+        <div class="prop"><span>Keys on "to" side</span><b>${fmt(r.to_keys)}</b></div>
+      </div>
+      <button class="pbtn" id="pfocus">Focus on these tables</button>
+    </div>`;
+  panel.classList.add('open');
+  document.getElementById('pclose').onclick = clearSelection;
+  document.getElementById('pfocus').onclick = () => fitTo([r.from_table, r.to_table], 1.2);
+  highlight(); drawEdges();
+}
+function selectTable(name) {
+  selected = {type: 'table', name};
+  const t = byName[name];
+  const cols = t.columns.filter(c => c.kind !== 'measure'), meas = t.columns.filter(c => c.kind === 'measure');
+  const mine = rels.filter(r => r.from_table === name || r.to_table === name);
+  panel.innerHTML = `
+    <div class="ph"><span class="chip" style="background:var(--red)"></span>
+      <div style="flex:1"><div class="tt">${esc(name)}</div><div class="sub">${cols.length} columns · ${meas.length} measures · ${mine.length} relationships</div></div>${closeBtn()}</div>
+    <div class="pb">
+      <div class="h5" style="margin-top:0">Relationships</div>
+      ${mine.length ? mine.map(r => `<div class="rel-item" data-id="${r.id}"><i style="background:${r.color}"></i>
+        <span>${r.from_table === name ? esc(r.from_column) : esc(r.to_column)} → ${r.from_table === name ? esc(r.to_table) + '[' + esc(r.to_column) + ']' : esc(r.from_table) + '[' + esc(r.from_column) + ']'}</span>
+        <span class="tag ${r.active ? 'grey' : 'red'}" style="flex:none">${esc(r.cardinality)}</span></div>`).join('') : '<div class="sub">No relationships.</div>'}
+      <div class="h5">Columns</div>
+      ${cols.map(c => `<div class="row" style="padding-left:0">${typeBadge(c)}<span class="cn">${esc(c.name)}</span><span style="font-size:11px;color:var(--g5)">${esc(c.type || '')}</span></div>`).join('')}
+      ${meas.length ? '<div class="h5">Measures</div>' + meas.map(c => `<div class="row" style="padding-left:0">${typeBadge(c)}<span class="cn">${esc(c.name)}</span></div>`).join('') : ''}
+    </div>`;
+  panel.classList.add('open');
+  document.getElementById('pclose').onclick = clearSelection;
+  panel.querySelectorAll('.rel-item').forEach(el => el.onclick = () => selectRel(+el.dataset.id));
+  highlight(); drawEdges();
+}
+function clearSelection() { selected = null; panel.classList.remove('open'); highlight(); drawEdges(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') clearSelection(); });
+
+// ---------- search ----------
+document.getElementById('q').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  const hits = [];
+  tables.forEach(t => {
+    const m = q && (t.name.toLowerCase().includes(q) || t.columns.some(c => c.name.toLowerCase().includes(q)));
+    cards[t.name].classList.toggle('match', !!m);
+    cards[t.name].classList.toggle('faded', !!q && !m);
+    if (m) hits.push(t.name);
+  });
+  if (hits.length) fitTo(hits, 1.1);
+  if (!q) highlight();
+});
+
+// ---------- init ----------
+autoLayout();
+requestAnimationFrame(() => { drawEdges(); fitTo(tables.map(t => t.name)); });
+let lastSize = '';
+new ResizeObserver(() => {
+  const s = viewport.clientWidth + 'x' + viewport.clientHeight;
+  if (s !== lastSize && viewport.clientWidth > 0) { lastSize = s; fitTo(tables.map(t => t.name)); }
+}).observe(viewport);
+</script>
+</body>
+</html>

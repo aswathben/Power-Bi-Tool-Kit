@@ -1,0 +1,22 @@
+# Python environments (large, machine-specific)
+.venv/
+evn_name/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# OS / editor files
+.DS_Store
+.idea/
+.vscode/
