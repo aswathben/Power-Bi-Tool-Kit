@@ -89,7 +89,7 @@ These pages use your Fabric / Power BI sign-in (see [Connecting](#connecting-to-
 
 ```bash
 git clone --recurse-submodules <this repository's URL>
-cd pbxa-main
+cd "Power BI Tool KIT"
 ```
 
 `--recurse-submodules` also downloads the Tableau sample workbooks (`samples/tableau/Example_Tableau`), which the
@@ -219,7 +219,7 @@ for canned responses).
 ## Project structure
 
 ```
-pbxa-main/
+Power BI Tool KIT/
 ├── app.py                      # Left menu, logo and sidebar style
 ├── assets/                     # Logo and icon
 ├── app_pages/
