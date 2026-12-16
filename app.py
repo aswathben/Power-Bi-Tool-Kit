@@ -58,6 +58,9 @@ page = st.navigation({
         st.Page("app_pages/lineage.py", title="Lineage", icon=":material/lan:"),
         st.Page("app_pages/gateways.py", title="Gateways & connections", icon=":material/router:"),
     ],
+    "Learn": [
+        st.Page("app_pages/skills.py", title="Skills catalogue", icon=":material/school:"),
+    ],
     "Utilities": [
         st.Page("app_pages/dax_utility.py", title="DAX", icon=":material/function:"),
         st.Page("app_pages/sql_utility.py", title="SQL", icon=":material/database:"),

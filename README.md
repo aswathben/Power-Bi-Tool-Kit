@@ -26,7 +26,7 @@ Built for internal use at J&J.
 
 ## What's in the app
 
-The left menu has four sections. Most analysis pages take a model from one of three places: an **uploaded PBIX**, a
+The left menu has five sections. Most analysis pages take a model from one of three places: an **uploaded PBIX**, a
 **live model** loaded from the Workspaces page, or the built-in **demo model** (handy for trying things out).
 
 Upload a PBIX once and every analysis page uses it. **Clear all** next to the file name removes it, with its results and
@@ -76,6 +76,16 @@ These pages use your Fabric / Power BI sign-in (see [Connecting](#connecting-to-
 | **Refresh monitor** | The last refresh of every semantic model in the workspaces you pick: failing now, failures in the last 24 hours, stale models and the slowest refreshes. |
 | **Lineage** | Report → semantic model → dataflow / lakehouse → data source → gateway, drawn per workspace. |
 | **Gateways & connections** | Every gateway and connection your account can see, with filters, breakdowns and CSV export. |
+
+### Learn
+
+Open **Skills catalogue** to search by task or filter by platform and topic. Use the PBIR, PBIP and TMDL
+guides with the project editor. Choose **Fabric** or **All** for Python and PySpark practice notebooks.
+Each notebook contains synthetic data and checks that run in the notebook environment. Use Python with
+pandas for the Python exercises or a Spark session named `spark` for PySpark.
+
+**Download matching skills** creates a ZIP with a `SKILL.md` guide for each match and an `.ipynb` file
+for each notebook exercise. You can also download one notebook directly from its card.
 
 ### Utilities
 

@@ -37,6 +37,29 @@ class DemoPageTests(unittest.TestCase):
         self.assertEqual(errors(at), [])
         self.assertTrue(at.code)  # measure diffs
 
+    def test_health_dashboard(self):
+        at = page("health_check").run()
+        self.assertEqual(errors(at), [])
+        self.assertFalse(at.metric)
+        at = page("health_check", hc_src="demo").run()
+        self.assertEqual(errors(at), [])
+        self.assertEqual(at.metric[0].value, "53 / 100")
+        at.toggle(key="hc_details").set_value(False).run()
+        self.assertEqual(errors(at), [])
+        self.assertFalse(at.multiselect)
+        self.assertIn("Export Report", [b.label for b in at.get("download_button")])
+
+    def test_passed_rules_exclude_skipped_and_failed(self):
+        from src import health, model_info
+        model = model_info.demo()
+        model.report = None
+        findings = health.run(model)
+        passed = set(findings.attrs["passed"])
+        self.assertIn("Empty measure", passed)
+        self.assertTrue(passed.isdisjoint(findings["Rule"]))
+        self.assertTrue(passed.isdisjoint({"Possibly unused column", "Possibly unused measure",
+                                          "Hidden slicer", "Busy page"}))
+
     def test_health_fix_preview(self):
         at = page("health_check", hc_src="demo").run()
         next(b for b in at.button if b.label.startswith("Preview")).click().run()

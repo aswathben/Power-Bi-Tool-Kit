@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 import io
 from src.report import extract_report_metadata
-from src.utils import filter_dataframe_by_text
+from src.utils import batch_signature, filter_dataframe_by_text
 from src.modern_view import render_modern_view
 from src.shared_files import shared_upload, shared_uploads
 
@@ -980,11 +980,9 @@ else:  # Multi-File Analysis
         help="Select multiple PBIX files to analyze them together"
     )
     
-    # Check if new files were uploaded (different from processed files)
-    uploaded_file_names = [f.name for f in uploaded_files] if uploaded_files else []
-    processed_file_names = st.session_state.get('multi_processed_file_names', [])
-    files_changed = uploaded_file_names != processed_file_names
-    
+    signature = batch_signature(uploaded_files or [])
+    files_changed = signature != st.session_state.get("multi_processed_signature")
+
     # Clear session state if files changed
     if files_changed and 'multi_combined_report_summary' in st.session_state:
         # Clear all multi-file session state
@@ -1003,8 +1001,7 @@ else:  # Multi-File Analysis
             # Add a button to start processing
             if st.button("🚀 Start Batch Processing", type="primary"):
                 process_multiple_files(uploaded_files)
-                # Store processed file names
-                st.session_state.multi_processed_file_names = uploaded_file_names
+                st.session_state.multi_processed_signature = signature
                 st.rerun()
         else:
             # Show results and option to reprocess

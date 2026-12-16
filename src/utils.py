@@ -1,5 +1,12 @@
+import hashlib
+
 from src.constants import POWERBI_TYPE_CODES
 import pandas as pd
+
+
+def batch_signature(files):
+    """Identify each upload without copying its buffer or moving its read position."""
+    return tuple((f.name, hashlib.sha256(f.getbuffer()).digest()) for f in files)
 
 
 def clean_text(text):
