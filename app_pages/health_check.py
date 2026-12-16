@@ -9,6 +9,7 @@ import streamlit as st
 from src import compare, fixes, health, pbip, ui
 from src.model_info import from_tmdl
 from src.model_source import pick_model
+from src.shared_files import MAIN
 
 def json_dump(o):
     return json.dumps(o, sort_keys=True, ensure_ascii=False)
@@ -92,8 +93,7 @@ with tab_all:
 # ---------- one-click fixes
 with tab_fix:
     ss = st.session_state
-    up = ss.get("hc_file") if ss.get("hc_src", "upload") == "upload" else None
-    pbix = up.getvalue() if up is not None else None
+    pbix = ss[MAIN][0][1] if ss.get("hc_src", "upload") == "upload" and ss.get(MAIN) else None
     proj_key = hashlib.md5((mi.name + str(len(findings)) + (hashlib.md5(pbix).hexdigest() if pbix else mi.source)).encode()).hexdigest()[:10]
     if ss.get("hc_proj_key") != proj_key:
         with st.spinner("Preparing the project files…"):

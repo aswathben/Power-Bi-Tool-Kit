@@ -5,6 +5,7 @@ import streamlit as st
 
 from src import compare, ui
 from src.model_source import _demo, pick_model
+from src.shared_files import COMPARE
 
 ui.setup("Compare files", ":material/compare_arrows:")
 ui.hero("Compare files", "What changed between two versions of a report, such as dev and prod.", icon="diff")
@@ -20,7 +21,7 @@ else:
         a = pick_model("cmpA", label="Before")
     with cb:
         st.markdown("**After** (for example dev)")
-        b = pick_model("cmpB", label="After")
+        b = pick_model("cmpB", label="After", slot=COMPARE)
     if a is None or b is None:
         st.stop()
 

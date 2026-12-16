@@ -3,6 +3,7 @@
 import streamlit as st
 
 from src.model_info import ModelInfo, demo, from_pbix
+from src.shared_files import MAIN, shared_upload
 
 
 @st.cache_data(show_spinner=False, max_entries=6)
@@ -15,20 +16,20 @@ def _demo() -> ModelInfo:
     return demo()
 
 
-def pick_model(key: str, label: str = "Model source") -> ModelInfo | None:
+def pick_model(key: str, label: str = "Model source", slot: str = MAIN) -> ModelInfo | None:
     live = st.session_state.get("live_model")
     options = ["upload"] + (["live"] if live else []) + ["demo"]
     names = {"upload": ":material/upload_file: Upload PBIX",
              "live": f":material/cloud: Live: {live.name}" if live else "",
              "demo": ":material/science: Demo model"}
-    default = "live" if live and st.session_state.get(f"{key}_src") is None else None
+    default = "live" if live and slot == MAIN and st.session_state.get("model_default", "live") == "live" else "upload"
     src = st.segmented_control(label, options, format_func=names.get, key=f"{key}_src",
-                               default=default or "upload")
+                               default=default)
     if src == "live" and live:
         return live
     if src == "demo":
         return _demo()
-    up = st.file_uploader("PBIX file", type="pbix", key=f"{key}_file", label_visibility="collapsed")
+    up = shared_upload(slot, label_visibility="collapsed")
     if up is None:
         st.caption("Upload a PBIX file, pick the demo model, or load a live model from the Workspaces page.")
         return None

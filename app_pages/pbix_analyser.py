@@ -4,6 +4,7 @@ import io
 from src.report import extract_report_metadata
 from src.utils import filter_dataframe_by_text
 from src.modern_view import render_modern_view
+from src.shared_files import shared_upload, shared_uploads
 
 try:
     from pbixray.core import PBIXRay
@@ -664,7 +665,10 @@ def display_multi_file_results():
 def process_single_file(uploaded_file):
     model = None
     if PBIXRay is not None:
-        model = PBIXRay(uploaded_file)
+        try:
+            model = PBIXRay(uploaded_file)
+        except Exception as e:
+            st.warning(f"Data model could not be read, so only the report is shown: {e}")
     else:
         st.warning("pbixray is not installed; showing extractor-based summaries only.")
 
@@ -963,7 +967,7 @@ analysis_mode = st.radio(
 st.divider()
 
 if analysis_mode == "Single File Analysis":
-    uploaded_file = st.file_uploader("📁 Upload a PBIX file", type="pbix")
+    uploaded_file = shared_upload(label="📁 Upload a PBIX file")
     
     if uploaded_file:
         process_single_file(uploaded_file)
@@ -971,10 +975,8 @@ if analysis_mode == "Single File Analysis":
         st.info("Upload a PBIX file to get started.")
         
 else:  # Multi-File Analysis
-    uploaded_files = st.file_uploader(
+    uploaded_files = shared_uploads(
         "📁 Upload multiple PBIX files",
-        type="pbix",
-        accept_multiple_files=True,
         help="Select multiple PBIX files to analyze them together"
     )
     
@@ -991,13 +993,6 @@ else:  # Multi-File Analysis
                 del st.session_state[key]
     
     if uploaded_files and len(uploaded_files) > 0:
-        st.info(f"✅ {len(uploaded_files)} file(s) selected")
-        
-        # Show selected files
-        with st.expander("View selected files"):
-            for i, f in enumerate(uploaded_files, 1):
-                st.write(f"{i}. {f.name}")
-        
         st.divider()
         
         # Check if we have processed results in session state

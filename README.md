@@ -29,6 +29,9 @@ Built for internal use at J&J.
 The left menu has four sections. Most analysis pages take a model from one of three places: an **uploaded PBIX**, a
 **live model** loaded from the Workspaces page, or the built-in **demo model** (handy for trying things out).
 
+Upload a PBIX once and every analysis page uses it. **Clear all** next to the file name removes it, with its results and
+unsaved edits, so you can start with another file. Live models and your sign-in are kept.
+
 ### Accelerator
 
 | Page | What it does |
@@ -243,6 +246,7 @@ Power BI Tool KIT/
 │   ├── report.py, visuals.py   # Reading PBIX report layouts
 │   ├── model_info.py           # One model shape from PBIX, live TMSL/TMDL, or the demo
 │   ├── model_source.py         # "Upload / Live / Demo" picker
+│   ├── shared_files.py         # Keeps uploaded PBIX files across pages, and Clear all
 │   ├── health.py, fixes.py     # Health rules and the fixes
 │   ├── pbip.py                 # PBIX → TMDL / PBIR / PBIP, and file checks
 │   ├── code_editor.py          # Foldable, editable code editor component
