@@ -63,6 +63,7 @@ def _suspect(text: str) -> bool:
 
 def run(mi: ModelInfo) -> pd.DataFrame:
     """Findings table; skipped-check notes are in df.attrs["notes"]."""
+    checked = set()
     F, notes = [], []
 
     def add(sev, cat, rule, obj, detail, fix):
@@ -74,6 +75,8 @@ def run(mi: ModelInfo) -> pd.DataFrame:
     exprs = mi.all_expressions()
 
     # ---------------- relationships
+    if rels:
+        checked.update(["Two-way filter", "Many-to-many relationship", "One-to-one relationship", "Decimal key column"])
     for r in rels:
         name = f"{r['from_table']}[{r['from_column']}] → {r['to_table']}[{r['to_column']}]"
         if str(r["cross_filter"]).lower() == "both":
@@ -101,6 +104,7 @@ def run(mi: ModelInfo) -> pd.DataFrame:
             used_inactive.add(frozenset([a, b]))
     for r in rels:
         if not r["active"]:
+            checked.add("Unused inactive relationship")
             pair = frozenset([(r["from_table"], r["from_column"]), (r["to_table"], r["to_column"])])
             if pair not in used_inactive:
                 add("Low", "Relationships", "Unused inactive relationship",
@@ -108,6 +112,8 @@ def run(mi: ModelInfo) -> pd.DataFrame:
                     "No measure activates this relationship with USERELATIONSHIP().",
                     "Delete it, or use it in a measure with USERELATIONSHIP().")
 
+    if user_tables:
+        checked.update(["Disconnected table", "Auto date/time tables", "Many calculated columns"])
     connected = {r["from_table"] for r in rels} | {r["to_table"] for r in rels}
     for t in sorted(user_tables - connected):
         info = mi.tables[t]
@@ -133,6 +139,10 @@ def run(mi: ModelInfo) -> pd.DataFrame:
         vis_used = report_usage(mi)
         dax_cols, dax_meas = dax_usage(mi)
         rel_cols = {(r["from_table"], r["from_column"]) for r in mi.relationships} | {(r["to_table"], r["to_column"]) for r in mi.relationships}
+        if user_tables:
+            checked.add("Possibly unused column")
+        if mi.measures:
+            checked.add("Possibly unused measure")
         unused_cols = [(t, c["name"]) for t in sorted(user_tables) for c in mi.tables[t]["columns"]
                        if (t, c["name"]) not in vis_used and (t, c["name"]) not in dax_cols
                        and (t, c["name"]) not in rel_cols and not c.get("is_key") and not c.get("hidden")]
@@ -148,12 +158,14 @@ def run(mi: ModelInfo) -> pd.DataFrame:
                     "Delete it, or move it to a display folder for later use.")
         vis = mi.report["visuals"]
         if {"Visual Type", "Hidden", "Visual ID"} <= set(vis.columns):
+            checked.add("Hidden slicer")
             hs = vis[(vis["Visual Type"].astype(str).str.lower().str.contains("slicer")) & (vis["Hidden"] == "Yes")]
             for _, row in hs.drop_duplicates("Visual ID").iterrows():
                 add("Medium", "Report", "Hidden slicer", f"{row.get('Page Name', '')} · {row['Visual ID']}",
                     "A hidden slicer still filters the page, but people can't see or change it.",
                     "Show it, or replace it with a visible page/report filter so the filter is obvious.")
         if {"Page Name", "Visual ID"} <= set(vis.columns):
+            checked.add("Busy page")
             per_page = vis.groupby("Page Name")["Visual ID"].nunique()
             for p, n in per_page.items():
                 if n > 20:
@@ -166,9 +178,13 @@ def run(mi: ModelInfo) -> pd.DataFrame:
     for m in mi.measures:
         obj = f"{m['table']}[{m['name']}]"
         e = m.get("expression") or ""
+        checked.add("Empty measure")
         if not e.strip():
             add("High", "DAX", "Empty measure", obj, "The measure has no expression.", "Add an expression or delete the measure.")
             continue
+        checked.update(["IFERROR / ISERROR", "Division with /", "FILTER over a whole table"])
+        if m.get("format") is not None:
+            checked.add("No format string")
         if m.get("format") is not None and not str(m.get("format")).strip():
             add("Low", "DAX", "No format string", obj, "Numbers will show with default formatting.",
                 "Set a format string (for example #,0 or 0.0%) on the measure.")
@@ -183,6 +199,8 @@ def run(mi: ModelInfo) -> pd.DataFrame:
                 "Filter a column instead, for example KEEPFILTERS(Table[Col] = x) as a CALCULATE argument.")
 
     # ---------------- suspect fields
+    if mi.measures or any(mi.tables[t]["columns"] for t in user_tables):
+        checked.add("Suspect field")
     seen = set()
     for t in sorted(user_tables):
         for c in mi.tables[t]["columns"]:
@@ -201,6 +219,7 @@ def run(mi: ModelInfo) -> pd.DataFrame:
     if not df.empty:
         df["_o"] = df["Severity"].map({"High": 0, "Medium": 1, "Low": 2})
         df = df.sort_values(["_o", "Category", "Rule", "Object"]).drop(columns="_o").reset_index(drop=True)
+    df.attrs["passed"] = sorted(checked - set(df["Rule"]))
     df.attrs["notes"] = notes
     return df
 

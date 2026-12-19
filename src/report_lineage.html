@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --red:#D71920; --red-dark:#A8121A; --red-soft:#FDECEC; --ink:#1E2024; --g7:#4A4E55; --g5:#80858D; --g3:#D5D8DC; --g2:#E7E9EC; --g1:#F2F3F5;
+    --visual:#2563EB; --measure:#D71920; --column:#80858D; --calc:#D97706; --unknown:#A16207; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:"Source Sans Pro","Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink); }
+  #root { height:100%; border:1px solid var(--g3); border-radius:16px; overflow:hidden; display:flex; background:#fff; }
+
+  /* left: pages and visuals */
+  #tree { width:260px; flex:none; border-right:1px solid var(--g2); display:flex; flex-direction:column; background:#FCFCFD; }
+  .q { margin:12px 12px 6px; display:flex; align-items:center; gap:6px; border:1px solid var(--g3); border-radius:10px; padding:0 10px; height:34px; background:#fff; }
+  .q input { border:none; outline:none; font:inherit; font-size:13px; flex:1; min-width:0; background:none; }
+  .hint { font-size:11px; color:var(--g5); padding:0 14px 8px; }
+  #items { overflow-y:auto; flex:1; padding:0 8px 12px; }
+  .pg { display:flex; align-items:center; gap:6px; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:700; color:var(--ink); margin-top:2px; }
+  .pg:hover, .vi:hover { background:var(--g1); }
+  .pg.on, .vi.on { background:var(--red-soft); }
+  .pg.on { color:var(--red-dark); }
+  .pg .tw { width:14px; color:var(--g5); font-size:10px; flex:none; text-align:center; transition:transform .12s; }
+  .pg.open .tw { transform:rotate(90deg); }
+  .pg span.n, .vi span.n { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ct { font-size:11px; color:var(--g5); font-weight:600; flex:none; }
+  .vis { display:none; padding-left:14px; border-left:1px solid var(--g2); margin-left:15px; }
+  .pg.open + .vis { display:block; }
+  .vi { display:flex; align-items:center; gap:7px; padding:5px 8px; border-radius:8px; cursor:pointer; font-size:12.5px; color:var(--g7); }
+  .vi.on { color:var(--ink); font-weight:600; }
+  .vi i, .chip i, .lg i { width:8px; height:8px; border-radius:2px; flex:none; display:inline-block; }
+  .vi.hid { opacity:.6; }
+  .vi .t { font-size:10px; color:var(--g5); flex:none; max-width:80px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .none { color:var(--g5); font-size:12px; padding:8px; }
+
+  /* middle: diagram */
+  #main { flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
+  #bar { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--g2); flex-wrap:wrap; }
+  #crumb { font-size:14px; font-weight:700; flex:1; min-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #crumb small { color:var(--g5); font-weight:500; }
+  .tg { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--g7); cursor:pointer; user-select:none; }
+  .tg input { accent-color:var(--red); margin:0; }
+  .grpb { display:flex; background:#fff; border:1px solid var(--g3); border-radius:10px; overflow:hidden; }
+  .grpb button { border:none; background:none; height:30px; min-width:30px; padding:0 10px; font:inherit; font-size:13px; color:var(--g7); cursor:pointer; }
+  .grpb button:hover { background:var(--g1); }
+  .grpb button + button { border-left:1px solid var(--g2); }
+  #stage { position:relative; flex:1; overflow:hidden; background-color:#FAFAFB;
+    background-image:radial-gradient(var(--g3) 1px, transparent 1px); background-size:22px 22px; cursor:grab; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .band { fill:none; stroke-linecap:butt; opacity:.38; mix-blend-mode:multiply; pointer-events:visibleStroke; cursor:pointer;
+          transition:opacity .25s, stroke-opacity .25s; }
+  .band:hover { opacity:.85; }
+  .band.lit { opacity:.78; }
+  .band.off { opacity:.07; }
+  .node { position:absolute; width:210px; min-height:50px; background:#fff; border:1px solid var(--g3); border-radius:11px;
+    padding:7px 10px 7px 14px; cursor:pointer; box-shadow:0 2px 6px rgba(30,32,36,.05); transition:opacity .15s, box-shadow .15s, border-color .15s; }
+  .node:before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:4px; border-radius:0 4px 4px 0; background:var(--c); }
+  .node:hover { box-shadow:0 6px 16px rgba(30,32,36,.10); }
+  .node.sel { border-color:var(--red); box-shadow:0 0 0 3px rgba(215,25,32,.15); }
+  .node.dim { opacity:.22; }
+  .node.unk { border-style:dashed; }
+  .node .k { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--c); display:flex; justify-content:space-between; gap:6px; }
+  .node .k b { color:var(--g5); font-weight:600; letter-spacing:0; text-transform:none; }
+  .node .n { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .node .s { font-size:11px; color:var(--g5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .colhead { position:absolute; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--g5); width:210px; text-align:center; }
+  .lg { position:absolute; left:12px; bottom:12px; z-index:4; background:#fff; border:1px solid var(--g3); border-radius:10px; padding:6px 10px;
+    display:flex; gap:12px; font-size:12px; color:var(--g7); flex-wrap:wrap; max-width:calc(100% - 24px); }
+  .lg i { width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--g5); font-size:14px; text-align:center; padding:30px; line-height:1.5; }
+
+  /* right: details */
+  #panel { position:absolute; right:0; top:0; bottom:0; width:360px; background:#fff; border-left:1px solid var(--g3);
+    box-shadow:-10px 0 30px rgba(30,32,36,.08); transform:translateX(105%); transition:transform .2s; z-index:6; display:flex; flex-direction:column; }
+  #panel.open { transform:none; }
+  .ph { padding:14px 16px; border-bottom:1px solid var(--g2); display:flex; gap:10px; align-items:flex-start; }
+  .ph .t { font-weight:700; font-size:16px; word-break:break-word; }
+  .ph .k { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+  .ph .sub { color:var(--g5); font-size:12px; }
+  .ph button { margin-left:auto; border:none; background:none; cursor:pointer; color:var(--g5); font-size:20px; line-height:1; padding:0 2px; }
+  .pb { padding:12px 16px 18px; overflow-y:auto; flex:1; font-size:13px; }
+  .prop { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--g2); }
+  .prop span:first-child { color:var(--g5); flex:none; }
+  .prop span:last-child { text-align:right; word-break:break-word; }
+  .h5 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--g5); font-weight:700; margin:16px 0 6px; display:flex; align-items:center; justify-content:space-between; }
+  .copy { border:1px solid var(--g3); background:#fff; border-radius:7px; font:inherit; font-size:11px; padding:2px 8px; cursor:pointer; color:var(--g7); text-transform:none; letter-spacing:0; font-weight:600; }
+  .copy:hover { background:var(--g1); }
+  pre { background:#1E2024; color:#E7E9EC; border-radius:10px; padding:12px; font-size:12px; line-height:1.5; white-space:pre-wrap; word-break:break-word; margin:0;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre .f { color:#FFB4B7; font-weight:600; } pre .r { color:#93C5FD; } pre .s { color:#BEF264; } pre .c { color:#9CA3AF; font-style:italic; } pre .kw { color:#FCD34D; font-weight:600; }
+  .chip { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--g2); border-radius:8px; margin-bottom:5px; cursor:pointer; }
+  .chip:hover { background:var(--g1); }
+  .chip span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip small { color:var(--g5); font-size:11px; flex:none; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .muted { color:var(--g5); }
+  .note { background:#FEF3C7; color:#78350F; border-radius:8px; padding:8px 10px; margin-top:10px; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="tree">
+    <div class="q"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#80858D" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" placeholder="Find a visual or measure" autocomplete="off"></div>
+    <div class="hint" id="hint"></div>
+    <div id="items"></div>
+  </div>
+  <div id="main">
+    <div id="bar">
+      <div id="crumb"></div>
+      <label class="tg"><input type="checkbox" id="optCols" checked>Columns</label>
+      <label class="tg"><input type="checkbox" id="optNested" checked>Nested measures</label>
+      <div class="grpb"><button id="zo" title="Zoom out">−</button><button id="zi" title="Zoom in">+</button><button id="fit">Fit</button></div>
+    </div>
+    <div id="stage">
+      <div id="world"><svg id="edges" width="1" height="1"></svg></div>
+      <div class="lg" id="lg"></div>
+    </div>
+    <aside id="panel"></aside>
+  </div>
+</div>
+<script>
+const L = __DATA__;
+const MAX_ALL = L.maxAll || 150;
+const W = 210, GX = 350, GY = 68, MIN_K = 0.75;  // wide gaps leave the bands room to curve
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = {visual:'#2563EB', measure:'#D71920', column:'#80858D', calc:'#D97706', unknown:'#A16207'};
+const LABELS = {visual:'Visual', measure:'Measure', column:'Column', calc:'Calculated column', unknown:'Not in model'};
+
+// ---------- graph
+const V = L.visuals, N = L.nodes;
+const kindOf = id => V[id] ? 'visual' : (N[id].kind === 'column' && N[id].expression ? 'calc' : N[id].kind);
+const inc = {}, out = {};
+const all = [...Object.keys(V), ...Object.keys(N)];
+all.forEach(id => { inc[id] = []; out[id] = []; });
+L.edges.forEach(([s, t]) => { if (inc[t] && out[s]) { out[s].push(t); inc[t].push(s); } });
+const vLabel = v => v.label || v.title || `${v.type} · ${v.id}`;
+const label = id => V[id] ? vLabel(V[id]) : N[id].name;
+function upstream(id) { const s = new Set(), st = [id];
+  while (st.length) inc[st.pop()].forEach(m => { if (!s.has(m)) { s.add(m); st.push(m); } }); return s; }
+const measureCount = {};
+Object.keys(V).forEach(k => { measureCount[k] = [...upstream(k)].filter(i => N[i] && N[i].kind === 'measure').length; });
+const visualsUsing = id => { const s = new Set(), st = [id];
+  while (st.length) out[st.pop()].forEach(m => { if (!s.has(m)) { s.add(m); st.push(m); } });
+  return [...s].filter(m => V[m]); };
+
+// ---------- state
+let scope = L.pages.length ? {type:'page', page:L.pages[0].name} : {type:'all'};
+let selected = null, view = {x:0, y:0, k:1}, pos = {}, shown = [], levelOf = {};
+const openPages = new Set(L.pages.length ? [L.pages[0].name] : []);
+const stage = document.getElementById('stage'), world = document.getElementById('world'), svg = document.getElementById('edges');
+const panel = document.getElementById('panel');
+
+document.getElementById('lg').innerHTML = Object.entries(LABELS).map(([k, v]) => `<span><i style="background:${COLORS[k]}"></i>${v}</span>`).join('')
+  + '<span class="muted">Left = visual · right = what it is built from · drag to move, Ctrl/⌘ + scroll or pinch to zoom</span>';
+
+// ---------- tree
+function matches(vid, q) {
+  if (!q) return true;
+  const v = V[vid];
+  if (vLabel(v).toLowerCase().includes(q) || v.type.toLowerCase().includes(q)) return true;
+  return v.fields.some(f => N[f.node].name.toLowerCase().includes(q) || (f.display || '').toLowerCase().includes(q))
+    || [...upstream(vid)].some(i => N[i] && N[i].name.toLowerCase().includes(q));
+}
+function renderTree() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  let html = '', hits = 0;
+  if (L.pages.length > 1 || !L.pages.length) {
+    const n = Object.keys(V).length;
+    html += `<div class="pg ${scope.type === 'all' ? 'on' : ''}" data-all="1"><span class="tw"></span><span class="n">All pages</span><span class="ct">${n}</span></div>`;
+  }
+  L.pages.forEach(p => {
+    const vs = p.visuals.filter(v => matches(v, q));
+    if (q && !vs.length && !p.name.toLowerCase().includes(q)) return;
+    hits += vs.length;
+    const open = q ? vs.length > 0 : openPages.has(p.name);
+    const on = scope.type === 'page' && scope.page === p.name;
+    html += `<div class="pg ${open ? 'open' : ''} ${on ? 'on' : ''}" data-page="${esc(p.name)}"><span class="tw">▶</span><span class="n" title="${esc(p.name)}">${esc(p.name)}</span><span class="ct">${q ? vs.length + '/' : ''}${p.visuals.length}</span></div><div class="vis">`
+      + (vs.map(id => { const v = V[id];
+          return `<div class="vi ${scope.type === 'visual' && scope.id === id ? 'on' : ''} ${v.hidden ? 'hid' : ''}" data-id="${esc(id)}" title="${esc(vLabel(v))}${v.hidden ? ' (hidden)' : ''}"><i style="background:${COLORS.visual}"></i><span class="n">${esc(vLabel(v))}</span><span class="t">${esc(v.type)}</span><span class="ct">${measureCount[id]}</span></div>`; }).join('')
+        || '<div class="none">No visuals with data fields</div>') + '</div>';
+  });
+  document.getElementById('items').innerHTML = html || '<div class="none">No matches</div>';
+  document.getElementById('hint').textContent = q ? `${hits} visual${hits === 1 ? '' : 's'} match` : 'Number = measures each visual depends on';
+  document.querySelectorAll('.pg').forEach(el => el.onclick = e => {
+    if (el.dataset.all) return setScope({type:'all'});
+    const p = el.dataset.page;
+    if (e.target.classList.contains('tw')) { openPages.has(p) ? openPages.delete(p) : openPages.add(p); return renderTree(); }
+    openPages.add(p); setScope({type:'page', page:p});
+  });
+  document.querySelectorAll('.vi').forEach(el => el.onclick = () => setScope({type:'visual', id:el.dataset.id}));
+}
+document.getElementById('q').addEventListener('input', renderTree);
+
+// ---------- diagram
+function scopeVisuals() {
+  if (scope.type === 'visual') return [scope.id];
+  if (scope.type === 'page') return (L.pages.find(p => p.name === scope.page) || {visuals:[]}).visuals;
+  return Object.keys(V);
+}
+function crumb(vs) {
+  const c = document.getElementById('crumb');
+  if (scope.type === 'visual') { const v = V[scope.id]; c.innerHTML = `${esc(v.page)} <small>›</small> ${esc(vLabel(v))} <small>· ${esc(v.type)}</small>`; }
+  else if (scope.type === 'page') c.innerHTML = `${esc(scope.page)} <small>· ${vs.length} visual${vs.length === 1 ? '' : 's'}</small>`;
+  else c.innerHTML = `All pages <small>· ${vs.length} visuals</small>`;
+}
+function layout() {
+  const vs = scopeVisuals();
+  crumb(vs);
+  world.querySelectorAll('.node, .colhead').forEach(el => el.remove());
+  stage.querySelectorAll('.empty').forEach(el => el.remove());
+  svg.innerHTML = ''; shown = []; pos = {}; levelOf = {};
+  if (scope.type === 'all' && vs.length > MAX_ALL) {
+    stage.insertAdjacentHTML('beforeend', `<div class="empty">This report has ${vs.length} visuals, too many to draw at once.<br>Pick a page or a visual on the left.</div>`);
+    return;
+  }
+  if (!vs.length) { stage.insertAdjacentHTML('beforeend', '<div class="empty">No visuals with data fields on this page.</div>'); return; }
+  const showCols = document.getElementById('optCols').checked, nested = document.getElementById('optNested').checked;
+  const keep = id => V[id] || showCols || N[id].kind !== 'column';
+  // longest distance from a visual, so each column reads "built from" the one to its left
+  vs.forEach(v => levelOf[v] = 0);
+  let frontier = vs.slice(), guard = 0;
+  while (frontier.length && guard++ < 12) {
+    const next = [];
+    frontier.forEach(id => inc[id].forEach(src => {
+      if (!keep(src)) return;
+      const lv = levelOf[id] + 1;
+      if (!nested && lv > 1) return;
+      if (levelOf[src] === undefined || levelOf[src] < lv) { levelOf[src] = lv; next.push(src); }
+    }));
+    frontier = next;
+  }
+  shown = Object.keys(levelOf);
+  const cols = {};
+  shown.forEach(id => (cols[levelOf[id]] = cols[levelOf[id]] || []).push(id));
+  const keys = Object.keys(cols).map(Number).sort((a, b) => a - b);
+  const order = {};
+  keys.forEach(k => cols[k].sort((a, b) => label(a).localeCompare(label(b))).forEach((id, i) => order[id] = i));
+  for (let pass = 0; pass < 3; pass++) keys.forEach(k => {
+    const bc = id => { const nb = [...inc[id], ...out[id]].filter(m => order[m] !== undefined && levelOf[m] !== k);
+      return nb.length ? nb.reduce((s, m) => s + order[m], 0) / nb.length : order[id]; };
+    cols[k].sort((a, b) => bc(a) - bc(b)).forEach((id, i) => order[id] = i);
+  });
+  keys.forEach(k => { const arr = cols[k], h = arr.length * GY; arr.forEach((id, i) => pos[id] = {x:k * GX, y:i * GY - h / 2}); });
+  const heads = ['Visuals', 'On the visual', 'Built from'];
+  keys.forEach(k => { const minY = Math.min(...cols[k].map(id => pos[id].y));
+    const t = k < 2 ? heads[k] : k === 2 ? heads[2] : `Built from · level ${k - 1}`;
+    world.insertAdjacentHTML('beforeend', `<div class="colhead" style="left:${k * GX}px;top:${minY - 28}px">${esc(t)} · ${cols[k].length}</div>`); });
+  shown.forEach(id => {
+    const kind = kindOf(id), el = document.createElement('div');
+    el.className = 'node' + (kind === 'unknown' ? ' unk' : '') + (id === selected ? ' sel' : '');
+    el.style.setProperty('--c', COLORS[kind]);
+    el.style.left = pos[id].x + 'px'; el.style.top = pos[id].y + 'px';
+    el.dataset.id = id;
+    let sub = '', extra = '';
+    if (V[id]) { sub = V[id].type + (V[id].hidden ? ' · hidden' : ''); extra = `${measureCount[id]} measure${measureCount[id] === 1 ? '' : 's'}`; }
+    else { sub = N[id].table; if (N[id].kind === 'measure') { const n = visualsUsing(id).length; extra = `${n} visual${n === 1 ? '' : 's'}`; } }
+    el.innerHTML = `<div class="k">${LABELS[kind]}<b>${esc(extra)}</b></div><div class="n" title="${esc(label(id))}">${esc(label(id))}</div>${sub ? `<div class="s" title="${esc(sub)}">${esc(sub)}</div>` : ''}`;
+    el.addEventListener('mousedown', e => e.stopPropagation());
+    el.onclick = () => select(id);
+    world.appendChild(el);
+  });
+  drawEdges();
+}
+function chain(id) {
+  const s = new Set([id]), set = new Set(shown);
+  const walk = nb => { const st = [id]; while (st.length) nb[st.pop()].forEach(m => { if (set.has(m) && !s.has(m)) { s.add(m); st.push(m); } }); };
+  walk(inc); walk(out); return s;
+}
+// Bands, Sankey style: thickness shows how many visuals rely on the source, each source keeps its own colour,
+// and bands fan out along a box's side instead of meeting in one point.
+const PALETTE = ['#D71920', '#0E9F8E', '#F2A93B', '#7C3AED', '#2563EB', '#E8743B', '#B83280', '#65A30D', '#0891B2', '#9F1239'];  // neighbours differ in hue
+const reach = {};
+const reachOf = id => reach[id] ?? (reach[id] = V[id] ? 1 : visualsUsing(id).length);
+const hueOf = {};
+function bandColour(id) {
+  const kind = kindOf(id);
+  if (kind === 'column') return '#9AA0A6';
+  if (kind === 'unknown') return COLORS.unknown;
+  if (!(id in hueOf)) hueOf[id] = PALETTE[Object.keys(hueOf).length % PALETTE.length];
+  return hueOf[id];
+}
+function drawEdges() {
+  svg.innerHTML = '';
+  const on = selected && levelOf[selected] !== undefined ? chain(selected) : null;
+  world.querySelectorAll('.node').forEach(el => { el.classList.toggle('dim', !!on && !on.has(el.dataset.id)); el.classList.toggle('sel', el.dataset.id === selected); });
+  const set = new Set(shown), box = {}, bands = [];
+  const geo = id => box[id] || (box[id] = (() => { const el = world.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
+    return {x:pos[id].x, y:pos[id].y, h:el ? el.offsetHeight : 50}; })());
+  const maxReach = Math.max(1, ...shown.map(reachOf));
+  L.edges.forEach(([s, t]) => {
+    if (!set.has(s) || !set.has(t) || levelOf[s] <= levelOf[t]) return;  // "t is built from s", drawn right to left
+    bands.push({s, t, w:2 + 12 * Math.sqrt(reachOf(s) / maxReach)});
+  });
+  // stack each box's bands in the order of the box at the other end, so they cross as little as possible
+  const stack = (side, other) => {
+    const groups = {};
+    bands.forEach(b => (groups[b[side]] = groups[b[side]] || []).push(b));
+    Object.entries(groups).forEach(([id, list]) => {
+      const g = geo(id), total = list.reduce((a, b) => a + b.w, 0), k = Math.min(1, (g.h - 10) / total);
+      list.sort((a, b) => geo(a[other]).y - geo(b[other]).y);
+      let y = g.y + g.h / 2 - total * k / 2;
+      list.forEach(b => { b[side + 'y'] = y + b.w * k / 2; y += b.w * k; });
+    });
+  };
+  stack('t', 's'); stack('s', 't');
+  bands.sort((a, b) => b.w - a.w);  // thin bands on top, so none hide under a thick one
+  bands.forEach(b => {
+    const x1 = geo(b.t).x + W, x2 = geo(b.s).x, dx = Math.max(60, (x2 - x1) * .5);
+    const lit = !on || (on.has(b.s) && on.has(b.t)), col = bandColour(b.s);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x1},${b.ty} C${x1 + dx},${b.ty} ${x2 - dx},${b.sy} ${x2},${b.sy}`);
+    p.setAttribute('class', 'band' + (on ? (lit ? ' lit' : ' off') : ''));
+    p.setAttribute('stroke', col); p.setAttribute('stroke-width', b.w);
+    p.dataset.id = b.s;
+    const n = reachOf(b.s), tip = document.createElementNS(NS, 'title');
+    tip.textContent = `${label(b.s)} → ${label(b.t)}` + (V[b.s] ? '' : `\n${label(b.s)} reaches ${n} visual${n === 1 ? '' : 's'}`);
+    p.appendChild(tip);
+    p.addEventListener('click', e => { e.stopPropagation(); select(b.s); });
+    svg.appendChild(p);
+  });
+  // a small coloured cap where each source's bands leave its box
+  [...new Set(bands.map(b => b.s))].forEach(id => {
+    const g = geo(id), mine = bands.filter(b => b.s === id), lit = !on || on.has(id);
+    const top = Math.min(...mine.map(b => b.sy - b.w / 2)), bot = Math.max(...mine.map(b => b.sy + b.w / 2));
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', g.x - 4); r.setAttribute('y', top); r.setAttribute('width', 4); r.setAttribute('height', Math.max(3, bot - top));
+    r.setAttribute('rx', 1.5); r.setAttribute('fill', bandColour(id)); r.setAttribute('opacity', lit ? .95 : .25);
+    svg.appendChild(r);
+  });
+}
+
+// ---------- details
+function hl(code) {  // light DAX colouring, escaped first
+  return esc(code)
+    .replace(/(\/\/[^\n]*|--[^\n]*)/g, '<span class="c">$1</span>')
+    .replace(/(&quot;[^\n]*?&quot;)/g, '<span class="s">$1</span>')
+    .replace(/(\[[^\]\n]+\])/g, '<span class="r">$1</span>')
+    .replace(/\b(VAR|RETURN|IN|TRUE|FALSE|BLANK|NOT|AND|OR)\b/g, '<span class="kw">$1</span>')
+    .replace(/\b([A-Z][A-Z0-9.]*)(?=\s*\()/g, '<span class="f">$1</span>');
+}
+function chip(id, sub) {
+  const kind = kindOf(id);
+  return `<div class="chip" data-id="${esc(id)}"><i style="background:${COLORS[kind]}"></i><span title="${esc(label(id))}">${esc(label(id))}</span><small>${esc(sub ?? (V[id] ? V[id].page : LABELS[kind]))}</small></div>`;
+}
+const chips = (ids, sub) => ids.length ? ids.map(i => chip(i, sub && sub(i))).join('') : '<div class="muted">None</div>';
+const prop = (k, v) => v === '' || v === null || v === undefined ? '' : `<div class="prop"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+function select(id) {
+  selected = id;
+  drawEdges();
+  const kind = kindOf(id);
+  let head = '', body = '';
+  if (V[id]) {
+    const v = V[id];
+    head = `<div class="k" style="color:${COLORS.visual}">Visual</div><div class="t">${esc(vLabel(v))}</div><div class="sub">${esc(v.page)}</div>`;
+    const deps = [...upstream(id)].filter(i => N[i] && N[i].kind === 'measure' && !v.fields.some(f => f.node === i));
+    body = prop('Type', v.type) + prop('Visual ID', v.id) + prop('Hidden', v.hidden ? 'Yes' : 'No') + prop('Measures in total', measureCount[id])
+      + `<div class="h5">Fields on this visual (${v.fields.length})</div>`
+      + chips(v.fields.map(f => f.node), i => { const f = v.fields.find(x => x.node === i); return [f.role, f.display && f.display !== N[i].name ? `as "${f.display}"` : ''].filter(Boolean).join(' · ') || LABELS[kindOf(i)]; })
+      + `<div class="h5">Nested measures (${deps.length})</div>` + chips(deps, i => N[i].table);
+  } else {
+    const n = N[id];
+    head = `<div class="k" style="color:${COLORS[kind]}">${LABELS[kind]}</div><div class="t">${esc(n.name)}</div><div class="sub">${esc(n.table)}</div>`;
+    body = prop('Table', n.table) + prop('Format', n.format) + prop('Display folder', n.folder) + prop('Data type', n.type) + prop('Hidden', n.hidden ? 'Yes' : '');
+    if (n.note) body += `<div class="note">${esc(n.note)}. It may come from a live connection, a field parameter, or a table that was renamed or deleted.</div>`;
+    if (n.expression) body += `<div class="h5">${kind === 'measure' ? 'DAX' : 'Expression'} <button class="copy" id="cp">Copy</button>${kind === 'measure' ? ' <button class="copy" id="cq" title="A query to paste into DAX Studio or the DAX query view">Copy as DAX query</button>' : ''}</div><pre>${hl(n.expression)}</pre>`;
+    else if (kind === 'measure') body += '<div class="h5">DAX</div><div class="muted">No expression found.</div>';
+    const users = visualsUsing(id);
+    body += `<div class="h5">Built from (${inc[id].length})</div>` + chips(inc[id], i => N[i] ? N[i].table : '')
+      + `<div class="h5">Used by measures (${out[id].filter(i => N[i]).length})</div>` + chips(out[id].filter(i => N[i]), i => N[i].table)
+      + `<div class="h5">Visuals that use it (${users.length})</div>` + chips(users);
+  }
+  panel.innerHTML = `<div class="ph"><div>${head}</div><button id="pc" title="Close">×</button></div><div class="pb">${body}</div>`;
+  panel.classList.add('open');
+  document.getElementById('pc').onclick = () => { panel.classList.remove('open'); selected = null; drawEdges(); };
+  const copyOn = (btn, text) => {
+    if (!btn) return;
+    const label = btn.textContent;
+    btn.onclick = () => {
+      const done = () => { btn.textContent = 'Copied'; setTimeout(() => btn.textContent = label, 1200); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallback(text, done)); else fallback(text, done);
+    };
+  };
+  const cq = document.getElementById('cq');
+  if (N[id]) { copyOn(document.getElementById('cp'), N[id].expression); if (cq) copyOn(cq, daxQuery(N[id])); }
+  panel.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    const t = c.dataset.id;
+    if (V[t] && levelOf[t] === undefined) { setScope({type:'visual', id:t}); return; }
+    if (levelOf[t] === undefined && N[t]) { document.getElementById('optNested').checked = true; document.getElementById('optCols').checked = true; layout(); }
+    select(t);
+  });
+}
+function daxQuery(n) {  // same shape as dev_tools.dax_query: the measure is defined in the query, so it can be tested and changed there
+  const br = s => '[' + s.replace(/]/g, ']]') + ']', body = n.expression.trim().split('\n').map(l => '        ' + l).join('\n');
+  return `DEFINE\n    MEASURE '${n.table.replace(/'/g, "''")}'${br(n.name)} =\n${body}\n\nEVALUATE\n    ROW ( "${n.name.replace(/"/g, '""')}", ${br(n.name)} )`;
+}
+function fallback(text, done) {
+  const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+}
+function setScope(s) {
+  scope = s;
+  if (s.type === 'visual') openPages.add(V[s.id].page);
+  renderTree(); layout(); fit();
+  if (s.type === 'visual') select(s.id);
+  else if (selected && levelOf[selected] !== undefined) select(selected);
+  else { selected = null; panel.classList.remove('open'); }
+}
+
+// ---------- pan & zoom
+function apply() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; }
+function fit() {
+  if (!shown.length) return;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  shown.forEach(id => { const p = pos[id]; x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y - 30); x2 = Math.max(x2, p.x + W); y2 = Math.max(y2, p.y + 56); });
+  const Wd = stage.clientWidth - (panel.classList.contains('open') ? 360 : 0), Ht = stage.clientHeight;
+  // stay readable: never shrink below MIN_K; if it still doesn't fit, start at the visuals and let the user drag
+  view.k = Math.max(MIN_K, Math.min(1, (Wd - 40) / (x2 - x1), (Ht - 70) / (y2 - y1)));
+  const wide = (x2 - x1) * view.k > Wd - 40, tall = (y2 - y1) * view.k > Ht - 70;
+  view.x = wide ? 24 - x1 * view.k : Wd / 2 - (x1 + x2) / 2 * view.k;
+  view.y = tall ? 40 - y1 * view.k : Ht / 2 - 10 - (y1 + y2) / 2 * view.k; apply();
+}
+function zoom(f, cx, cy) { const k = Math.min(2.5, Math.max(0.15, view.k * f)); view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply(); }
+stage.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return;  // plain scrolling moves the page
+  e.preventDefault(); const r = stage.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, {passive:false});
+stage.addEventListener('mousedown', e => {
+  const sx = e.clientX, sy = e.clientY, ox = view.x, oy = view.y;
+  const mv = ev => { view.x = ox + ev.clientX - sx; view.y = oy + ev.clientY - sy; apply(); };
+  const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+});
+document.getElementById('zi').onclick = () => zoom(1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('zo').onclick = () => zoom(1 / 1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('fit').onclick = fit;
+['optCols', 'optNested'].forEach(k => document.getElementById(k).onchange = () => { layout(); fit(); if (selected && levelOf[selected] !== undefined) drawEdges(); });
+
+// ---------- start
+if (!Object.keys(V).length) {
+  document.getElementById('items').innerHTML = '<div class="none">No visuals with data fields.</div>';
+  stage.insertAdjacentHTML('beforeend', '<div class="empty">This report has no visuals that use data fields.</div>');
+} else setScope(scope);
+setTimeout(fit, 150); setTimeout(fit, 600);
+let last = '';
+new ResizeObserver(() => { const s = stage.clientWidth + 'x' + stage.clientHeight; if (s !== last && stage.clientWidth) { last = s; fit(); } }).observe(stage);
+</script>
+</body>
+</html>

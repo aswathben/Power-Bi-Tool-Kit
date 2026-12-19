@@ -11,6 +11,8 @@ import io
 import pandas as pd
 import streamlit as st
 
+from src.shared_files import shared_upload
+
 RED = "#D71920"
 RED_DARK = "#A8121A"
 RED_SOFT = "#FDECEC"
@@ -259,7 +261,7 @@ def render_modern_view(build_report_summaries, pbixray_cls):
 
     up_col, act_col = st.columns([3, 1], vertical_alignment="bottom")
     with up_col:
-        uploaded = st.file_uploader("Upload a PBIX file", type="pbix", key="mv_upload")
+        uploaded = shared_upload(label="Upload a PBIX file")
 
     model, demo = None, uploaded is None
     if demo:
@@ -267,10 +269,10 @@ def render_modern_view(build_report_summaries, pbixray_cls):
     else:
         with st.spinner("Analysing report…"):
             if pbixray_cls is not None:
-                try:
-                    model = pbixray_cls(uploaded)
-                except Exception as e:
-                    st.warning(f"Data model could not be read: {e}")
+                from src.shared_files import pbix_model
+                model, err = pbix_model(uploaded)
+                if err:
+                    st.warning(f"Data model could not be read: {err}")
             try:
                 uploaded.seek(0)
             except Exception:

@@ -7,6 +7,7 @@ import streamlit as st
 from src import pbip, ui
 from src.code_editor import code_editor
 from src.model_source import _demo, _load_pbix
+from src.shared_files import shared_upload
 
 ui.setup("Project files", ":material/folder_code:")
 ui.hero("Project files", "See a report as TMDL, PBIR and PBIP. Fold any block, edit or paste files, check them, and download the project.",
@@ -38,7 +39,8 @@ if src == "fixed" and has_fix:
             "keep editing, or download the project.", icon=":material/build:")
 elif src == "upload":
     c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
-    up = c1.file_uploader("PBIX file", type="pbix", key="pv_file", label_visibility="collapsed")
+    with c1:
+        up = shared_upload(label_visibility="collapsed")
     auto = c2.toggle("Auto date tables", key="pv_auto", help="Include Power BI's hidden LocalDateTable tables in the TMDL.")
     if up is not None:
         data = up.getvalue()

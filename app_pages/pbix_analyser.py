@@ -2,8 +2,9 @@ import streamlit as st
 import pandas as pd
 import io
 from src.report import extract_report_metadata
-from src.utils import filter_dataframe_by_text
+from src.utils import batch_signature, filter_dataframe_by_text
 from src.modern_view import render_modern_view
+from src.shared_files import pbix_model, report_metadata, shared_upload, shared_uploads
 
 try:
     from pbixray.core import PBIXRay
@@ -48,7 +49,7 @@ def display_filterable_dataframe(df, key=None, hide_index=True, use_container_wi
             for j, col_name in enumerate(df.columns[i:i+cols_per_row]):
                 with filter_cols[j]:
                     # Get unique values for the column (limit to prevent performance issues)
-                    unique_values = df[col_name].astype(str).unique()
+                    unique_values = df[col_name].astype(object).fillna("").astype(str).unique()  # blanks as "", so sorting works
                     
                     # Limit the number of unique values shown in filter
                     if len(unique_values) > 100:
@@ -69,7 +70,7 @@ def display_filterable_dataframe(df, key=None, hide_index=True, use_container_wi
                         
                         # Apply filter if values are selected
                         if selected_values:
-                            filtered_df = filtered_df[filtered_df[col_name].astype(str).isin(selected_values)]
+                            filtered_df = filtered_df[filtered_df[col_name].astype(object).fillna("").astype(str).isin(selected_values)]
         
         # Show filter results summary
         if len(filtered_df) < len(df):
@@ -132,7 +133,7 @@ def build_report_summaries(uploaded_file, model=None) -> dict:
         uploaded_file.seek(0)
     except Exception:
         pass
-    report_data = extract_report_metadata(uploaded_file)
+    report_data = report_metadata(uploaded_file) if hasattr(uploaded_file, "getvalue") else extract_report_metadata(uploaded_file)
     if not report_data:
         return {}
 
@@ -664,7 +665,9 @@ def display_multi_file_results():
 def process_single_file(uploaded_file):
     model = None
     if PBIXRay is not None:
-        model = PBIXRay(uploaded_file)
+        model, err = pbix_model(uploaded_file)
+        if err:
+            st.warning(f"Data model could not be read, so only the report is shown: {err}")
     else:
         st.warning("pbixray is not installed; showing extractor-based summaries only.")
 
@@ -963,7 +966,7 @@ analysis_mode = st.radio(
 st.divider()
 
 if analysis_mode == "Single File Analysis":
-    uploaded_file = st.file_uploader("📁 Upload a PBIX file", type="pbix")
+    uploaded_file = shared_upload(label="📁 Upload a PBIX file")
     
     if uploaded_file:
         process_single_file(uploaded_file)
@@ -971,18 +974,14 @@ if analysis_mode == "Single File Analysis":
         st.info("Upload a PBIX file to get started.")
         
 else:  # Multi-File Analysis
-    uploaded_files = st.file_uploader(
+    uploaded_files = shared_uploads(
         "📁 Upload multiple PBIX files",
-        type="pbix",
-        accept_multiple_files=True,
         help="Select multiple PBIX files to analyze them together"
     )
     
-    # Check if new files were uploaded (different from processed files)
-    uploaded_file_names = [f.name for f in uploaded_files] if uploaded_files else []
-    processed_file_names = st.session_state.get('multi_processed_file_names', [])
-    files_changed = uploaded_file_names != processed_file_names
-    
+    signature = batch_signature(uploaded_files or [])
+    files_changed = signature != st.session_state.get("multi_processed_signature")
+
     # Clear session state if files changed
     if files_changed and 'multi_combined_report_summary' in st.session_state:
         # Clear all multi-file session state
@@ -991,13 +990,6 @@ else:  # Multi-File Analysis
                 del st.session_state[key]
     
     if uploaded_files and len(uploaded_files) > 0:
-        st.info(f"✅ {len(uploaded_files)} file(s) selected")
-        
-        # Show selected files
-        with st.expander("View selected files"):
-            for i, f in enumerate(uploaded_files, 1):
-                st.write(f"{i}. {f.name}")
-        
         st.divider()
         
         # Check if we have processed results in session state
@@ -1008,8 +1000,7 @@ else:  # Multi-File Analysis
             # Add a button to start processing
             if st.button("🚀 Start Batch Processing", type="primary"):
                 process_multiple_files(uploaded_files)
-                # Store processed file names
-                st.session_state.multi_processed_file_names = uploaded_file_names
+                st.session_state.multi_processed_signature = signature
                 st.rerun()
         else:
             # Show results and option to reprocess

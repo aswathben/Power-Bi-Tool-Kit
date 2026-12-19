@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from src.report import extract_report_metadata
 from src.utils import filter_dataframe_by_text
+from src.shared_files import report_metadata, shared_upload, shared_uploads
 import io
 import json
 import os
@@ -137,7 +138,7 @@ def process_single_pbix(uploaded_file, file_name="Report"):
     """Process a single PBIX file and return the data"""
     try:
         with st.spinner(f'Processing {file_name}...'):
-            report_data = extract_report_metadata(uploaded_file)
+            report_data = report_metadata(uploaded_file)
         return report_data
     except Exception as e:
         st.error(f"Error processing {file_name}: {str(e)}", icon=":material/error:")
@@ -779,7 +780,7 @@ if processing_mode == "📄 Single File Analysis":
         ("filter", "Filter analysis", "Every page and visual-level filter in one view"),
     ])
     
-    uploaded_file = st.file_uploader("Upload a Power BI (.pbix) file", type=['pbix'])
+    uploaded_file = shared_upload(label="Upload a Power BI (.pbix) file")
     
     if uploaded_file is not None:
         report_data = process_single_pbix(uploaded_file, uploaded_file.name)
@@ -987,15 +988,12 @@ elif processing_mode == "📚 Multiple Files Comparison":
         ("grid", "Cross-report", "See complexity and counts side by side"),
     ])
     
-    uploaded_files = st.file_uploader(
-        "Upload Power BI (.pbix) files", 
-        type=['pbix'], 
-        accept_multiple_files=True,
+    uploaded_files = shared_uploads(
+        "Upload Power BI (.pbix) files",
         help="You can select multiple files at once by holding Ctrl (Windows) or Cmd (Mac)"
     )
     
     if uploaded_files:
-        st.success(f"{len(uploaded_files)} file(s) uploaded successfully!", icon=":material/check_circle:")
         
         # Process all files
         all_reports_data = {}

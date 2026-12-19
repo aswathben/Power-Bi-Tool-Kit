@@ -1,11 +1,141 @@
 import zipfile
 import os
+import io
 import json
 from datetime import datetime
 
 from src.utils import clean_text, get_type_name
 from src.filters import extract_filters, format_filters_for_display
 from src.visuals import parse_visual_containers, is_visual_hidden
+
+
+def query_field(expr, aliases=None):
+    """(table, field, kind) behind one query expression (a Select item or a PBIR projection field).
+
+    Visual query names keep a table's old name after it is renamed; the query itself has the current one.
+    kind is "measure" or "column".
+    """
+    if not isinstance(expr, dict):
+        return None
+    aliases = aliases or {}
+
+    def entity(e):
+        ref = (e or {}).get("SourceRef", {})
+        return ref.get("Entity") or aliases.get(ref.get("Source"), "")
+
+    if "Measure" in expr:
+        m = expr["Measure"]
+        return entity(m.get("Expression")), m.get("Property", ""), "measure"
+    if "Column" in expr:
+        c = expr["Column"]
+        return entity(c.get("Expression")), c.get("Property", ""), "column"
+    if "Aggregation" in expr:
+        return query_field(expr["Aggregation"].get("Expression"), aliases)
+    if "HierarchyLevel" in expr:
+        h = expr["HierarchyLevel"].get("Expression", {}).get("Hierarchy", {})
+        src = h.get("Expression", {})
+        if "PropertyVariationSource" in src:  # auto date hierarchy: the date column itself
+            v = src["PropertyVariationSource"]
+            return entity(v.get("Expression")), v.get("Property", ""), "column"
+        return entity(src), expr["HierarchyLevel"].get("Level", ""), "column"
+    return None
+
+
+def _pbir_files(zip_ref) -> dict:
+    """Report/definition/... JSON files of a PBIX saved in the PBIR format, by path below definition/."""
+    out = {}
+    for n in zip_ref.namelist():
+        if n.startswith("Report/definition/") and n.endswith(".json"):
+            try:
+                out[n[len("Report/definition/"):]] = json.loads(zip_ref.read(n).decode("utf-8-sig"))
+            except (ValueError, UnicodeDecodeError):
+                continue
+    return out
+
+
+def _pbir_filters(obj: dict) -> str:
+    """A PBIR filterConfig as a classic filters string. PBIR calls the filtered field "field", the layout "expression"."""
+    out = []
+    for f in (obj.get("filterConfig") or {}).get("filters", []) or []:
+        if isinstance(f, dict):
+            out.append({**f, "expression": f.get("expression") or f.get("field")})
+    return json.dumps(out)
+
+
+def pbir_container(v: dict) -> dict:
+    """One PBIR visual.json as a classic Layout visual container, so the rest of the reader works unchanged."""
+    pos = v.get("position", {})
+    box = {"id": v.get("name", ""), "x": pos.get("x", 0), "y": pos.get("y", 0), "z": pos.get("z", 0),
+           "width": pos.get("width", 0), "height": pos.get("height", 0),
+           "filters": _pbir_filters(v)}
+    if "visualGroup" in v:
+        box["config"] = json.dumps({"name": v.get("name", ""), "singleVisualGroup": v["visualGroup"]})
+        return box
+    vis = v.get("visual", {})
+    projections, select, selects, seen = {}, [], [], set()
+    for role, state in ((vis.get("query") or {}).get("queryState") or {}).items():
+        for pr in (state or {}).get("projections", []):
+            ref = pr.get("queryRef") or pr.get("nativeQueryRef") or ""
+            item = {"queryRef": ref}
+            if "active" in pr:
+                item["active"] = pr["active"]
+            projections.setdefault(role, []).append(item)
+            field = pr.get("field") or {}
+            if ref in seen or not field:
+                continue
+            seen.add(ref)
+            select.append({**field, "Name": ref})
+            selects.append({"displayName": pr.get("displayName") or pr.get("nativeQueryRef") or ref.split(".")[-1],
+                            "queryName": ref, "expr": field})
+    single = {"visualType": vis.get("visualType", "Unknown"), "projections": projections,
+              "prototypeQuery": {"Version": 2, "From": [], "Select": select},
+              "objects": vis.get("objects", {}), "vcObjects": vis.get("visualContainerObjects", {})}
+    if v.get("isHidden"):
+        single["display"] = {"mode": "hidden"}
+    box["config"] = json.dumps({"name": v.get("name", ""), "singleVisual": single})
+    box["dataTransforms"] = json.dumps({"selects": selects})
+    return box
+
+
+def pbir_layout(zip_ref) -> dict | None:
+    """A classic Report/Layout built from a PBIR report inside a PBIX, or None when there is none."""
+    files = _pbir_files(zip_ref)
+    pages = {k.split("/")[1]: f for k, f in files.items() if k.startswith("pages/") and k.endswith("/page.json")}
+    if not pages:
+        return None
+    order = (files.get("pages/pages.json") or {}).get("pageOrder") or []
+    order = [p for p in order if p in pages] + sorted(p for p in pages if p not in order)
+    sections = []
+    for pid in order:
+        page, prefix = pages[pid], f"pages/{pid}/visuals/"
+        visuals = [f for k, f in sorted(files.items()) if k.startswith(prefix) and k.endswith("/visual.json")]
+        sections.append({"name": page.get("name", pid), "displayName": page.get("displayName", pid),
+                         "width": page.get("width", 0), "height": page.get("height", 0),
+                         "filters": _pbir_filters(page),
+                         "config": json.dumps({"objects": page.get("objects", {})}),
+                         "visualContainers": [pbir_container(v) for v in visuals]})
+    bookmarks = [f for k, f in files.items() if k.startswith("bookmarks/") and k.endswith(".bookmark.json")]
+    report = files.get("report.json") or {}
+    return {"sections": sections, "config": json.dumps({"bookmarks": bookmarks}),
+            "filters": _pbir_filters(report)}
+
+
+def filter_fields(filters) -> list:
+    """(table, field, kind) of each field a filter list filters on: a layout JSON string, or a list of filter items."""
+    if isinstance(filters, str):
+        try:
+            filters = json.loads(filters or "[]")
+        except json.JSONDecodeError:
+            return []
+    if isinstance(filters, dict):
+        filters = filters.get("filters", [])
+    out = []
+    for f in filters if isinstance(filters, list) else []:
+        if isinstance(f, dict):
+            src = query_field(f.get("expression") or f.get("field"))
+            if src and src[1]:
+                out.append(src)
+    return out
 
 
 def extract_report_metadata(pbix_file_path):
@@ -19,7 +149,7 @@ def extract_report_metadata(pbix_file_path):
         Dictionary containing report metadata
     """
     try:
-        report_data = {"summary": {}, "pages": [], "visuals": []}
+        report_data = {"summary": {}, "pages": [], "visuals": [], "field_sources": [], "filter_sources": []}
 
         # Open PBIX file as ZIP
         with zipfile.ZipFile(pbix_file_path, "r") as zip_ref:
@@ -30,11 +160,14 @@ def extract_report_metadata(pbix_file_path):
                     layout_file_path = file_path
                     break
 
-            if not layout_file_path:
+            # Newer files keep the report as PBIR (one JSON file per page and visual): read it as a classic layout
+            pbir = None if layout_file_path else pbir_layout(zip_ref)
+            if not layout_file_path and pbir is None:
                 return report_data
 
             # Read and parse Layout file
-            with zip_ref.open(layout_file_path) as layout_file:
+            with (zip_ref.open(layout_file_path) if layout_file_path
+                  else io.BytesIO(json.dumps(pbir).encode("utf-16-le"))) as layout_file:
                 layout_bytes = layout_file.read()
 
                 # Try different encodings
@@ -73,6 +206,11 @@ def extract_report_metadata(pbix_file_path):
 
                 total_visuals = 0
 
+                # Fields that report-level filters filter on (they apply to every page)
+                for src in filter_fields(layout_json.get("filters", "[]")):
+                    report_data["filter_sources"].append({"Page Name": "", "Visual ID": "", "Level": "report",
+                                                          "Table": src[0], "Field": src[1], "Kind": src[2]})
+
                 # Process each page/section
                 for section_idx, section in enumerate(sections):
                     page_name = clean_text(
@@ -84,6 +222,9 @@ def extract_report_metadata(pbix_file_path):
                     page_filters_str = section.get("filters", "[]")
                     page_filters = extract_filters(page_filters_str)
                     page_filters_display = format_filters_for_display(page_filters)
+                    for src in filter_fields(page_filters_str):
+                        report_data["filter_sources"].append({"Page Name": page_name, "Visual ID": "", "Level": "page",
+                                                              "Table": src[0], "Field": src[1], "Kind": src[2]})
 
                     page_visuals_count = 0
                     page_visuals_with_data = 0
@@ -211,6 +352,21 @@ def extract_report_metadata(pbix_file_path):
                             visual_filters_display = format_filters_for_display(
                                 visual_filters
                             )
+                            for src in filter_fields(visual_filters_str):
+                                report_data["filter_sources"].append({
+                                    "Page Name": page_name, "Visual ID": visual_id, "Level": "visual",
+                                    "Table": src[0], "Field": src[1], "Kind": src[2]})
+
+                            # Where each field really comes from, from the visual's query
+                            pq = single_visual.get("prototypeQuery") or {}
+                            aliases = {f.get("Name"): f.get("Entity") for f in pq.get("From", []) if isinstance(f, dict)}
+                            for sel in pq.get("Select", []):
+                                src = query_field(sel, aliases) if isinstance(sel, dict) else None
+                                if src and src[1]:
+                                    report_data["field_sources"].append({
+                                        "Page Name": page_name, "Visual ID": visual_id,
+                                        "Field Query Name": clean_text(sel.get("Name", "")),
+                                        "Table": src[0], "Field": src[1], "Kind": src[2]})
 
                             # Collect projection data
                             projection_details = []

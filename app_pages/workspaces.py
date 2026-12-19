@@ -301,7 +301,8 @@ with tab_ws:
                         live = from_definition(raw, mname)
                         live.notes.append(f"Live model from workspace {wrow['Name']}.")
                         ss.live_model, ss.live_model_id, ss.live_model_ws = live, mid, pick
-                        for k in ("hc_src", "dd_src", "doc_src", "mdl_src"):
+                        ss.model_default = "live"
+                        for k in ("hc_src", "dd_src", "doc_src", "mdl_src", "rl_src", "dev_src"):
                             ss.pop(k, None)  # so each page opens on the live model
                     except Exception as e:
                         st.error(f"Couldn't read the model definition: {e}", icon=":material/error:")

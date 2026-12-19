@@ -9,6 +9,7 @@ import streamlit as st
 from src import compare, fixes, health, pbip, ui
 from src.model_info import from_tmdl
 from src.model_source import pick_model
+from src.shared_files import MAIN
 
 def json_dump(o):
     return json.dumps(o, sort_keys=True, ensure_ascii=False)
@@ -25,38 +26,72 @@ findings = health.run(mi)
 score, grade = health.score(findings)
 sev = findings["Severity"].value_counts() if not findings.empty else pd.Series(dtype=int)
 
-# ---------- score + summary
-left, right = st.columns([1, 2], gap="medium")
-with left:
-    pct = score / 100
-    color = ui.RED if score < 75 else ui.G7
-    C = 2 * 3.14159 * 54
-    ui.card(f"Health score · {mi.name}", f"""
-<div style="display:flex;align-items:center;gap:20px">
-  <svg width="132" height="132" viewBox="0 0 132 132">
-    <circle cx="66" cy="66" r="54" fill="none" stroke="{ui.G1}" stroke-width="12"/>
-    <circle cx="66" cy="66" r="54" fill="none" stroke="{color}" stroke-width="12" stroke-linecap="round"
-      stroke-dasharray="{C * pct:.1f} {C:.1f}" transform="rotate(-90 66 66)"/>
-    <text x="66" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="{ui.INK}">{score}</text>
-    <text x="66" y="86" text-anchor="middle" font-size="13" fill="{ui.G5}">out of 100</text>
-  </svg>
-  <div><div style="font-size:44px;font-weight:800;color:{color};line-height:1">{grade}</div>
-  <div class="ux-muted">{len(findings)} findings<br>{int(sev.get('High', 0))} high · {int(sev.get('Medium', 0))} medium · {int(sev.get('Low', 0))} low</div></div>
-</div>""")
-with right:
-    c = mi.counts()
-    ui.stats([("High", int(sev.get("High", 0)), sev.get("High", 0) > 0), ("Medium", int(sev.get("Medium", 0)), False),
-              ("Low", int(sev.get("Low", 0)), False), ("Tables", c["tables"], False), ("Measures", c["measures"], False),
-              ("Relationships", c["relationships"], False)])
-    if not findings.empty:
-        ui.bars(findings["Category"].value_counts(), "Findings by category")
+passed = findings.attrs["passed"]
+counts = mi.counts()
+size = f"{mi.size_bytes / 1024**2:,.1f} MiB" if mi.size_bytes is not None else "Unavailable"
+critical, warnings, low = (int(sev.get(k, 0)) for k in ("High", "Medium", "Low"))
+notes = list(mi.notes) + findings.attrs["notes"]
+recommendations = [
+    {"Rule": rule, "Findings": len(group), "Action": group["How to fix"].iloc[0]}
+    for rule, group in findings.groupby("Rule", sort=False)
+]
 
-for n in list(mi.notes) + findings.attrs.get("notes", []):
+with st.container(border=True):
+    title, value = st.columns([3, 1])
+    title.subheader("Model health")
+    title.text(mi.name)
+    value.metric(f"Grade {grade}", f"{score} / 100")
+    st.progress(score)
+    ui.stats([("Tables", counts["tables"], False), ("Measures", counts["measures"], False),
+              ("Relationships", counts["relationships"], False), ("PBIX size", size, False)])
+    status, actions = st.columns([2, 3], gap="medium")
+    with status:
+        st.markdown("#### Check results")
+        for label, number in [("🔴 Critical issues", critical), ("🟠 Warnings", warnings),
+                              ("🔵 Low priority", low), ("🟢 Passed checks", len(passed))]:
+            label_col, number_col = st.columns([4, 1])
+            label_col.write(label)
+            number_col.markdown(f"**{number}**")
+        if passed:
+            with st.expander("Passed rules"):
+                st.markdown("\n".join(f"- {rule}" for rule in passed))
+        st.caption("Issues count individual findings. Each rule with no findings counts as one pass.")
+    with actions:
+        st.markdown("#### Recommendations")
+        for rec in recommendations[:4]:
+            st.markdown(f"**{rec['Rule']} · {rec['Findings']}**  \n{rec['Action']}")
+        if len(recommendations) > 4:
+            st.caption(f"{len(recommendations) - 4} more rules in the details below.")
+        if not recommendations:
+            st.write("No fixes recommended.")
+
+summary = {"Model": mi.name, "Score": score, "Grade": grade, "Tables": counts["tables"],
+           "Measures": counts["measures"], "Relationships": counts["relationships"], "PBIX size": size,
+           "Critical issues": critical, "Warnings": warnings, "Low priority": low, "Passed checks": len(passed)}
+buf = io.BytesIO()
+with pd.ExcelWriter(buf, engine="openpyxl") as w:
+    pd.DataFrame([summary]).to_excel(w, index=False, sheet_name="Summary")
+    pd.DataFrame(recommendations, columns=["Rule", "Findings", "Action"]).to_excel(w, index=False, sheet_name="Recommendations")
+    findings.to_excel(w, index=False, sheet_name="Findings")
+    pd.DataFrame({"Passed rule": passed}).to_excel(w, index=False, sheet_name="Passed checks")
+    if notes:
+        pd.DataFrame({"Notes": notes}).to_excel(w, index=False, sheet_name="Notes")
+
+d1, d2, d3 = st.columns(3)
+show_details = d1.toggle("View Details", value=True, key="hc_details")
+d2.download_button("Export Report", buf.getvalue(), f"{mi.name}_health_check.xlsx",
+                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                   icon=":material/download:", type="primary", width="stretch")
+d3.download_button("Download CSV", findings.to_csv(index=False), f"{mi.name}_health_check.csv", "text/csv",
+                   icon=":material/download:", width="stretch")
+for n in notes:
     st.caption(f"ℹ {n}")
-
-if findings.empty:
-    st.success("No issues found. This model follows every rule checked here.", icon=":material/verified:")
+if not show_details:
     st.stop()
+if findings.empty:
+    st.success("No issues found in the checks performed.", icon=":material/verified:")
+    st.stop()
+ui.bars(findings["Category"].value_counts(), "Findings by category")
 
 # ---------- to-do list
 st.markdown("#### To-do list")
@@ -71,7 +106,7 @@ view = findings[findings["Severity"].isin(sev_pick)]
 if cat_pick:
     view = view[view["Category"].isin(cat_pick)]
 if q:
-    view = view[view.astype(str).apply(lambda s: s.str.contains(q, case=False, na=False)).any(axis=1)]
+    view = view[view.astype(str).apply(lambda s: s.str.contains(q, case=False, na=False, regex=False)).any(axis=1)]
 
 tab_rules, tab_all, tab_fix = st.tabs([":material/checklist: By rule", ":material/table_rows: All findings", ":material/build: Fix"])
 with tab_rules:
@@ -92,8 +127,7 @@ with tab_all:
 # ---------- one-click fixes
 with tab_fix:
     ss = st.session_state
-    up = ss.get("hc_file") if ss.get("hc_src", "upload") == "upload" else None
-    pbix = up.getvalue() if up is not None else None
+    pbix = ss[MAIN][0][1] if ss.get("hc_src", "upload") == "upload" and ss.get(MAIN) else None
     proj_key = hashlib.md5((mi.name + str(len(findings)) + (hashlib.md5(pbix).hexdigest() if pbix else mi.source)).encode()).hexdigest()[:10]
     if ss.get("hc_proj_key") != proj_key:
         with st.spinner("Preparing the project files…"):
@@ -179,13 +213,3 @@ with tab_fix:
                 ss.fix_sig = "fix:" + proj_key + ":" + hashlib.md5(json_dump(ss.fix_edits).encode()).hexdigest()[:8]
                 ss.pv_src = "fixed"
                 st.switch_page("app_pages/project_view.py")
-
-buf = io.BytesIO()
-with pd.ExcelWriter(buf, engine="openpyxl") as w:
-    findings.to_excel(w, index=False, sheet_name="Findings")
-    pd.DataFrame([{"Model": mi.name, "Score": score, "Grade": grade, **sev.to_dict()}]).to_excel(w, index=False, sheet_name="Summary")
-d1, d2, _ = st.columns([1, 1, 3])
-d1.download_button("Download Excel", buf.getvalue(), f"{mi.name}_health_check.xlsx", icon=":material/download:", type="primary",
-                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
-d2.download_button("Download CSV", findings.to_csv(index=False), f"{mi.name}_health_check.csv", "text/csv",
-                   icon=":material/download:", width="stretch")
