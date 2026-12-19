@@ -50,9 +50,14 @@ class AppTests(unittest.TestCase):
             for skill in SKILLS:
                 self.assertEqual(archive.read(f"{skill.slug}/SKILL.md").decode(), skill.markdown())
 
+    def test_no_pages_folder(self):
+        """A folder named pages/ next to app.py switches Streamlit to its old page mode for the
+        first run after a start, which shows a false "Page not found" popup. Pages live in app_pages/."""
+        self.assertFalse((Path(__file__).resolve().parents[1] / "pages").exists())
+
     def test_pages_open(self):
-        pages = ["tableau_migrator", "qlik_migrator", "pbix_analyser", "more_detailed_analysis", "modelling",
-                 "project_view", "health_check", "dax_dependencies", "compare_files", "documentation",
+        pages = ["tableau_migrator", "qlik_migrator", "pbix_analyser", "more_detailed_analysis", "modelling", "report_lineage",
+                 "project_view", "health_check", "dax_dependencies", "compare_files", "documentation", "dev_toolbox",
                  "workspaces", "refresh_monitor", "lineage", "gateways", "skills", "dax_utility", "sql_utility"]
         for page in pages:
             with self.subTest(page):

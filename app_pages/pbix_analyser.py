@@ -4,7 +4,7 @@ import io
 from src.report import extract_report_metadata
 from src.utils import batch_signature, filter_dataframe_by_text
 from src.modern_view import render_modern_view
-from src.shared_files import shared_upload, shared_uploads
+from src.shared_files import pbix_model, report_metadata, shared_upload, shared_uploads
 
 try:
     from pbixray.core import PBIXRay
@@ -49,7 +49,7 @@ def display_filterable_dataframe(df, key=None, hide_index=True, use_container_wi
             for j, col_name in enumerate(df.columns[i:i+cols_per_row]):
                 with filter_cols[j]:
                     # Get unique values for the column (limit to prevent performance issues)
-                    unique_values = df[col_name].astype(str).unique()
+                    unique_values = df[col_name].astype(object).fillna("").astype(str).unique()  # blanks as "", so sorting works
                     
                     # Limit the number of unique values shown in filter
                     if len(unique_values) > 100:
@@ -70,7 +70,7 @@ def display_filterable_dataframe(df, key=None, hide_index=True, use_container_wi
                         
                         # Apply filter if values are selected
                         if selected_values:
-                            filtered_df = filtered_df[filtered_df[col_name].astype(str).isin(selected_values)]
+                            filtered_df = filtered_df[filtered_df[col_name].astype(object).fillna("").astype(str).isin(selected_values)]
         
         # Show filter results summary
         if len(filtered_df) < len(df):
@@ -133,7 +133,7 @@ def build_report_summaries(uploaded_file, model=None) -> dict:
         uploaded_file.seek(0)
     except Exception:
         pass
-    report_data = extract_report_metadata(uploaded_file)
+    report_data = report_metadata(uploaded_file) if hasattr(uploaded_file, "getvalue") else extract_report_metadata(uploaded_file)
     if not report_data:
         return {}
 
@@ -665,10 +665,9 @@ def display_multi_file_results():
 def process_single_file(uploaded_file):
     model = None
     if PBIXRay is not None:
-        try:
-            model = PBIXRay(uploaded_file)
-        except Exception as e:
-            st.warning(f"Data model could not be read, so only the report is shown: {e}")
+        model, err = pbix_model(uploaded_file)
+        if err:
+            st.warning(f"Data model could not be read, so only the report is shown: {err}")
     else:
         st.warning("pbixray is not installed; showing extractor-based summaries only.")
 

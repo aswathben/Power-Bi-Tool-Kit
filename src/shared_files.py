@@ -4,6 +4,7 @@ Streamlit forgets a file_uploader's file when you leave its page, so uploads are
 session state under plain (non-widget) keys. They stay there until the user clears them.
 """
 
+import hashlib
 import io
 
 import streamlit as st
@@ -11,7 +12,7 @@ import streamlit as st
 MAIN, COMPARE, BATCH = "pbix_main", "pbix_compare", "pbix_batch"
 _SLOTS = (MAIN, COMPARE, BATCH)
 # Results, edits and filters that pages derive from a file.
-_DERIVED = ("pv_", "hc_", "dd_", "doc_", "mdl_", "dxf_", "cmp", "mv_", "multi_", "fix_")
+_DERIVED = ("pv_", "hc_", "dd_", "doc_", "mdl_", "dxf_", "cmp", "mv_", "multi_", "fix_", "rl_")
 _KEEP = ("pv_custom", "pv_reset")  # files the user pasted, and the editor's version counter
 
 
@@ -35,6 +36,42 @@ def _remove(slot: str, index: int) -> None:
     st.session_state[slot] = [f for i, f in enumerate(st.session_state.get(slot, [])) if i != index]
 
 
+def file_key(f) -> str:
+    """A cheap key that changes when the file does. A PBIX is a zip: its tail lists a checksum of every part."""
+    data = f.getvalue()
+    h = hashlib.blake2b(data[:1 << 20], digest_size=16)
+    h.update(data[-(1 << 20):])
+    return f"{getattr(f, 'name', '')}|{len(data)}|{h.hexdigest()}"
+
+
+@st.cache_resource(max_entries=3, show_spinner=False)
+def _pbix_model(key: str, _data: bytes):
+    try:
+        from pbixray.core import PBIXRay
+    except ImportError:
+        return None, "pbixray is not installed"
+    try:
+        return PBIXRay(io.BytesIO(_data)), None
+    except Exception as e:  # e.g. a report with no embedded model: remember that too
+        return None, str(e)
+
+
+def pbix_model(f):
+    """(PBIXRay model or None, error or None), read once per file instead of on every click."""
+    return _pbix_model(file_key(f), f.getvalue())
+
+
+@st.cache_data(max_entries=8, show_spinner=False)
+def _report_metadata(key: str, _data: bytes):
+    from src.report import extract_report_metadata
+    return extract_report_metadata(io.BytesIO(_data))
+
+
+def report_metadata(f) -> dict:
+    """extract_report_metadata, read once per file."""
+    return _report_metadata(file_key(f), f.getvalue())
+
+
 def clear_all() -> None:
     """Forget every uploaded PBIX and what was worked out from it. Sign-in and live models stay."""
     from src.model_source import _load_pbix
@@ -48,6 +85,8 @@ def clear_all() -> None:
     for slot in _SLOTS:
         _new_uploader(slot)
     _load_pbix.clear()
+    _pbix_model.clear()
+    _report_metadata.clear()
 
 
 def _clear_button(slot: str) -> None:

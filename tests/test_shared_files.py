@@ -13,8 +13,8 @@ from src.shared_files import BATCH, COMPARE, MAIN
 
 ROOT = Path(__file__).parent.parent
 # project_view goes last: AppTest can't leave it, because its file list labels read session state outside a run.
-PAGES = ["pbix_analyser", "more_detailed_analysis", "modelling", "health_check", "dax_dependencies",
-         "compare_files", "documentation", "dax_utility", "project_view"]
+PAGES = ["pbix_analyser", "more_detailed_analysis", "modelling", "report_lineage", "health_check", "dax_dependencies",
+         "compare_files", "documentation", "dax_utility", "dev_toolbox", "project_view"]
 
 
 def pbix(page="Overview"):

@@ -46,11 +46,13 @@ page = st.navigation({
         st.Page("app_pages/pbix_analyser.py", title="PBIX analyser", icon=":material/analytics:"),
         st.Page("app_pages/more_detailed_analysis.py", title="More detailed analysis", icon=":material/query_stats:"),
         st.Page("app_pages/modelling.py", title="Modelling", icon=":material/schema:"),
+        st.Page("app_pages/report_lineage.py", title="Report lineage", icon=":material/device_hub:"),
         st.Page("app_pages/project_view.py", title="TMDL · PBIR · PBIP", icon=":material/folder_code:"),
         st.Page("app_pages/health_check.py", title="Health check", icon=":material/health_and_safety:"),
         st.Page("app_pages/dax_dependencies.py", title="DAX dependencies", icon=":material/account_tree:"),
         st.Page("app_pages/compare_files.py", title="Compare files", icon=":material/compare_arrows:"),
         st.Page("app_pages/documentation.py", title="Documentation", icon=":material/description:"),
+        st.Page("app_pages/dev_toolbox.py", title="Developer toolbox", icon=":material/construction:"),
     ],
     "Fabric & Power BI": [
         st.Page("app_pages/workspaces.py", title="Workspaces", icon=":material/cloud:"),

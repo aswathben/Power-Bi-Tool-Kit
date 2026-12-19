@@ -113,12 +113,18 @@ DATA_TYPE_CODES = {2: "string", 6: "int64", 8: "double", 9: "dateTime", 10: "dec
 
 
 # =====================================================================  PBIX
+FIELD_COLUMNS = ["Page Name", "Visual ID", "Field Query Name", "Table", "Field", "Kind"]
+FILTER_COLUMNS = ["Page Name", "Visual ID", "Level", "Table", "Field", "Kind"]  # Level: report, page or visual
+
+
 def report_from_layout(report_data: dict | None) -> dict | None:
     if not report_data:
         return None
     pages = [p.get("Page Name") for p in report_data.get("pages", [])]
     vis = pd.DataFrame(report_data.get("visuals", []))
-    return {"pages": pages, "visuals": vis, "raw": report_data}
+    fields = pd.DataFrame(report_data.get("field_sources", []), columns=FIELD_COLUMNS)
+    filters = pd.DataFrame(report_data.get("filter_sources", []), columns=FILTER_COLUMNS)
+    return {"pages": pages, "visuals": vis, "fields": fields, "filters": filters, "raw": report_data}
 
 
 def from_pbix(data: bytes, name: str) -> ModelInfo:
@@ -411,14 +417,28 @@ def report_from_definition(definition: dict) -> dict | None:
             z.writestr("Report/Layout", parts["report.json"].encode("utf-16-le"))
         buf.seek(0)
         return report_from_layout(extract_report_metadata(buf))
-    pages, rows = {}, []
+    from src.report import filter_fields, query_field
+
+    pages, rows, sources, filters = {}, [], [], []
+
+    def add_filters(cfg, page, vid, level):
+        filters.extend({"Page Name": page, "Visual ID": vid, "Level": level, "Table": s[0], "Field": s[1], "Kind": s[2]}
+                       for s in filter_fields(cfg or {}))
+
     for path, text in parts.items():
         m = re.match(r"definition/pages/([^/]+)/page\.json$", path)
         if m:
             try:
-                pages[m.group(1)] = json.loads(text).get("displayName", m.group(1))
+                pj = json.loads(text)
+                pages[m.group(1)] = pj.get("displayName", m.group(1))
+                add_filters(pj.get("filterConfig"), pages[m.group(1)], "", "page")
             except Exception:
                 pages[m.group(1)] = m.group(1)
+        elif path == "definition/report.json":
+            try:
+                add_filters(json.loads(text).get("filterConfig"), "", "", "report")
+            except Exception:
+                pass
     for path, text in parts.items():
         m = re.match(r"definition/pages/([^/]+)/visuals/([^/]+)/visual\.json$", path)
         if not m:
@@ -433,7 +453,13 @@ def report_from_definition(definition: dict) -> dict | None:
         fields = []
         for proj in (vis.get("query", {}).get("queryState", {}) or {}).values():
             for pr in proj.get("projections", []) if isinstance(proj, dict) else []:
-                fields.append(pr.get("queryRef") or pr.get("nativeQueryRef") or "")
+                ref = pr.get("queryRef") or pr.get("nativeQueryRef") or ""
+                fields.append(ref)
+                src = query_field(pr.get("field"))
+                if src and src[1]:
+                    sources.append({"Page Name": pages.get(m.group(1), m.group(1)), "Visual ID": m.group(2),
+                                    "Field Query Name": ref, "Table": src[0], "Field": src[1], "Kind": src[2]})
+        add_filters(v.get("filterConfig"), pages.get(m.group(1), m.group(1)), m.group(2), "visual")
         base = {"Page Name": pages.get(m.group(1), m.group(1)), "Visual ID": m.group(2), "Visual Type": vtype,
                 "Hidden": hidden, "Visual Title": ""}
         if fields:
@@ -442,7 +468,8 @@ def report_from_definition(definition: dict) -> dict | None:
             rows.append({**base, "Field Query Name": ""})
     if not pages and not rows:
         return None
-    return {"pages": list(pages.values()), "visuals": pd.DataFrame(rows)}
+    return {"pages": list(pages.values()), "visuals": pd.DataFrame(rows), "fields": pd.DataFrame(sources, columns=FIELD_COLUMNS),
+            "filters": pd.DataFrame(filters, columns=FILTER_COLUMNS)}
 
 
 # =====================================================================  demo
